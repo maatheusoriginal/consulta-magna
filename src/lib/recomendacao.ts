@@ -22,6 +22,7 @@ interface Sinal {
 }
 
 const PRIORIDADE: Record<RespostasQuestionario["prioridade"], Sinal> = {
+  guincho: { pontos: 0, justificativa: "Sua prioridade é a assistência 24h e o guincho." },
   roubo: { pontos: 0, justificativa: "Sua prioridade é proteção contra roubo e furto." },
   colisao: {
     pontos: 2,

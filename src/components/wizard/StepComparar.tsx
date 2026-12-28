@@ -117,7 +117,7 @@ export function StepComparar() {
 
           <dl className="mt-5 divide-y divide-border-subtle border-y border-border-subtle">
             {ITENS_COMPARACAO.map((rotulo) => {
-              const item = planoAba.coberturas.find((c) => c.label === rotulo);
+              const item = planoAba.coberturas.find((c) => c.label === rotulo) ?? (planoAba.id === "essencial" ? {label:rotulo,valor:"A confirmar"} : undefined);
               return (
                 <div key={rotulo} className="flex items-center justify-between gap-4 py-3">
                   <dt className="text-sm text-text-secondary">{rotulo}</dt>
@@ -186,7 +186,7 @@ export function StepComparar() {
                       key={plano.id}
                       className={`p-4 ${plano.id === idRecomendado ? "bg-red-subtle/50" : ""}`}
                     >
-                      <ValorCobertura item={plano.coberturas.find((c) => c.label === rotulo)} />
+                      <ValorCobertura item={(plano.coberturas.find((c) => c.label === rotulo) ?? (plano.id === "essencial" ? {label:rotulo,valor:"A confirmar"} : undefined))} />
                     </td>
                   ))}
                 </tr>

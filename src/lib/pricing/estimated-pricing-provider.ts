@@ -1,3 +1,4 @@
+import { estimativaContextual } from "./referencias-crm";
 import { formatPercentual } from "../format";
 import type { CategoriaVeiculo, ParticipacaoId, PlanoId } from "../types";
 import { PRICING_CONFIG, type PricingConfig } from "./config";
@@ -6,6 +7,7 @@ import type {
   ParticipacaoPrecificada,
   PricingProvider,
   ResultadoPrecificacao,
+  VeiculoParaPreco,
 } from "./types";
 
 /**
@@ -153,12 +155,27 @@ export class EstimatedPricingProvider implements PricingProvider {
   }
 
   /** Planos comercializados para a categoria. Vazio quando não há oferta. */
-  getAvailablePlanIds(categoria: CategoriaVeiculo): PlanoId[] {
+  getAvailablePlanIds(categoria: CategoriaVeiculo, veiculo?: VeiculoParaPreco): PlanoId[] {
+    if (veiculo && categoria === "CAR") return estimativaContextual(veiculo) ? ["essencial", "bronze", "prata", "ouro", "premium"] : [];
+    if (veiculo && categoria === "MOTORCYCLE" && (veiculo.valor < 9000 || veiculo.valor > 30000)) return [];
     return [...(REGRAS_POR_CATEGORIA[categoria]?.planosDisponiveis ?? [])];
   }
 
   precificar(entrada: EntradaPrecificacao): ResultadoPrecificacao {
-    const regra = REGRAS_POR_CATEGORIA[entrada.categoria];
+    let regra = REGRAS_POR_CATEGORIA[entrada.categoria];
+    if (entrada.veiculo && entrada.categoria === "CAR") {
+      const est = estimativaContextual(entrada.veiculo);
+      if (!est || !regra) return {status:"UNAVAILABLE",provedor:this.nome,motivo:"Este veículo precisa de uma avaliação personalizada. Não temos referência suficiente para estimar seu preço com segurança."};
+      const rastreador = est.rastreador ? { mensalidade:34.90, instalacao:150, obrigatorio:true } : undefined;
+      const taxa = rastreador?.mensalidade ?? 0;
+      const valor = est.planos[entrada.planoId];
+      const mensalidadeBase = arredondar(entrada.usoComercial ? (est.comercial?.[entrada.planoId] ?? (valor-taxa)*this.config.fatorUsoComercial+taxa) : valor);
+      regra = {...regra, percentuaisParticipacao: est.diesel ? {padrao:0.15,reduzida:0.125,minima:0.10} : regra.percentuaisParticipacao};
+      return { status:"ESTIMATED", provedor:this.nome, observacao:AVISO_REGRA_INFERIDA, mensalidadeBase,
+        taxaAdesaoMinima:0, rastreador,
+        participacoes:this.calcularParticipacoes(entrada,regra,mensalidadeBase,taxa,0) };
+    }
+    if (entrada.veiculo && !this.getAvailablePlanIds(entrada.categoria, entrada.veiculo).includes(entrada.planoId)) return {status:"UNAVAILABLE",provedor:this.nome,motivo:"Precisamos confirmar a cotação deste veículo com um consultor."};
 
     if (!regra) {
       return {
@@ -207,6 +224,8 @@ export class EstimatedPricingProvider implements PricingProvider {
     entrada: EntradaPrecificacao,
     regra: RegraCategoria,
     mensalidadeBase: number,
+    taxaRastreador = 0,
+    adesaoMinima = this.config.taxaAdesaoMinima,
   ): ParticipacaoPrecificada[] {
     const bloqueadas = entrada.usoComercial
       ? this.config.participacoesBloqueadasUsoComercial
@@ -217,11 +236,11 @@ export class EstimatedPricingProvider implements PricingProvider {
         const percentual =
           modalidade.id === "zero"
             ? null
-            : regra.percentuaisParticipacao[modalidade.id as Exclude<ParticipacaoId, "zero">];
+            : entrada.usoComercial && entrada.veiculo ? 0.12 : regra.percentuaisParticipacao[modalidade.id as Exclude<ParticipacaoId, "zero">];
 
         const bruto = percentual === null ? 0 : entrada.valorFipe * percentual;
         const pisoAplicado = percentual !== null && bruto < this.config.participacaoMinima;
-        const mensalidade = arredondar(mensalidadeBase * modalidade.fatorMensalidade);
+        const mensalidade = arredondar((mensalidadeBase - taxaRastreador) * modalidade.fatorMensalidade + taxaRastreador);
 
         return {
           id: modalidade.id,
@@ -239,7 +258,7 @@ export class EstimatedPricingProvider implements PricingProvider {
           pisoAplicado,
           mensalidade,
           // A adesão acompanha a mensalidade FINAL da modalidade escolhida.
-          taxaAdesao: Math.max(this.config.taxaAdesaoMinima, mensalidade),
+          taxaAdesao: Math.max(adesaoMinima, mensalidade),
           carenciaDias: modalidade.carenciaDias,
         };
       })

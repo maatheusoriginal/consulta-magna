@@ -65,7 +65,7 @@ Todas as variáveis estão documentadas em `.env.example`.
 
 | Variável | Obrigatória | Padrão |
 | --- | --- | --- |
-| `NEXT_PUBLIC_WHATSAPP_NUMERO` | recomendada | `5534991960908` |
+| `NEXT_PUBLIC_VEM_PRAMAGNA_WHATSAPP` | recomendada | `5534999317079` |
 | `LEAD_WEBHOOK_URL` | **sim, em produção** | — |
 | `UPSTASH_REDIS_REST_URL` / `_TOKEN` | recomendada em produção | — |
 | `NEXT_PUBLIC_PRIVACY_POLICY_URL` | não | — |
@@ -246,5 +246,11 @@ docs/SEGURANCA.md         endurecimento de produção (servidor, rate limit, con
 ## Deploy
 
 App Next.js padrão, roda em qualquer host com Node 20+. Na Vercel, importe o
-repositório e defina ao menos `NEXT_PUBLIC_WHATSAPP_NUMERO` e `LEAD_WEBHOOK_URL`
+repositório e defina ao menos `NEXT_PUBLIC_VEM_PRAMAGNA_WHATSAPP` e `LEAD_WEBHOOK_URL`
 nas variáveis de ambiente do projeto.
+
+## Vem Pra Magna — pré-cotação
+
+A página pública agora utiliza `POST /api/pre-cotacao`, valida novamente a FIPE e prepara uma mensagem para o WhatsApp comercial confirmado: (34) 99931-7079. O cliente informa nome, cidade, UF, placa e câmbio; não é necessário configurar armazenamento de leads para esse fluxo. O endpoint legado `/api/lead` preserva o funcionamento anterior. A API Placa ainda requer configuração posterior.
+
+A precificação da prévia usa referências fornecidas pelo consultor (ver `src/lib/pricing/referencias-crm.ts`). As oito referências não representam uma tabela oficial. O uso comercial tem fator inferido de aproximadamente 7/6 e coparticipação estimada fixa de 12%. Os casos sem suporte são encaminhados para análise individual. Confirme os benefícios, carências, elegibilidade, rastreador, taxas e valores antes da contratação.

@@ -48,6 +48,7 @@ export function StepParticipacao() {
       </header>
 
       <VeiculoResumo veiculo={veiculo} />
+      {participacoes.length === 1 && <Aviso titulo="Uso de trabalho">Coparticipação estimada fixa de {formatPercentual(participacao.percentual ?? 0)} da FIPE, com mínimo de {formatBRL(PRICING_CONFIG.participacaoMinima)}. Confirme as condições com o consultor.</Aviso>}
 
       <div role="radiogroup" aria-label="Modalidade de participação" className="space-y-3">
         {participacoes.map((opcao) => {
@@ -111,7 +112,7 @@ export function StepParticipacao() {
 
               <p className="mt-3 text-xs leading-relaxed text-text-secondary">
                 {opcao.pisoAplicado
-                  ? `Piso de ${formatBRL(PRICING_CONFIG.participacaoMinima)} aplicado conforme regulamento.`
+                  ? `Piso de ${formatBRL(PRICING_CONFIG.participacaoMinima)} considerado na prévia.`
                   : opcao.descricao}
               </p>
 
@@ -129,15 +130,14 @@ export function StepParticipacao() {
       <Aviso titulo="Condições claras e transparentes">
         <p>
           <strong className="font-semibold text-text-primary">
-            Taxa de adesão: {formatBRL(participacao.taxaAdesao)}.
+            Adesão estimada: {formatBRL(participacao.taxaAdesao)}.
           </strong>{" "}
           Valor único de filiação e ativação da proteção — não se confunde com a participação.
-          Corresponde à mensalidade escolhida, com mínimo de{" "}
-          {formatBRL(preco.taxaAdesaoMinima)}.
+          Segue a mensalidade escolhida nesta prévia, sujeita à confirmação.
         </p>
         <p className="mt-2">
           <strong className="font-semibold text-text-primary">Participação:</strong> paga somente
-          quando houver evento coberto no veículo. Piso mínimo contratual de{" "}
+          quando houver evento coberto no veículo. Piso mínimo estimado de{" "}
           {formatBRL(PRICING_CONFIG.participacaoMinima)}.
         </p>
         <p className="mt-2">{AVISO_SIMULACAO_ESTIMADA}</p>

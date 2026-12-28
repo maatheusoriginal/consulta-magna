@@ -176,7 +176,7 @@ describe("o frontend não é a fonte da verdade da cotação", () => {
 
   it("envia dados de entrada, não valores calculados", () => {
     // O corpo do POST carrega veículo, perfil e escolhas — nada de preço.
-    expect(resumo).toContain("const solicitacao = {");
+    expect(resumo).toMatch(/const solicitacao\s*=\s*\{/);
     expect(resumo).toContain("planoEscolhido:");
     expect(resumo).toContain("participacaoId:");
     expect(resumo).not.toMatch(/solicitacao[\s\S]{0,600}mensalidade:/);
@@ -213,26 +213,27 @@ describe("consentimento", () => {
   });
 
   it("bloqueia a conclusão sem consentimento", () => {
-    expect(resumo).toMatch(/podeConcluir =[\s\S]{0,240}consentimento &&/);
-    expect(resumo).toContain("É necessário concordar com o uso dos dados para continuar.");
+    expect(resumo).toMatch(/podeConcluir\s*=[\s\S]{0,240}&& consentimento/);
+    expect(resumo).toContain("disabled={!podeConcluir || enviando}");
   });
 
   it("o texto é curto e não inventa política jurídica", () => {
     expect(resumo).toContain(
-      "Concordo com o uso dos meus dados para dar continuidade a este atendimento.",
+      "Concordo em enviar esses dados ao consultor pelo WhatsApp",
     );
     expect(resumo).not.toMatch(/LGPD|Lei n|artigo \d/i);
   });
 
   it("o link da política é configurável e opcional", () => {
     expect(ler("src/lib/config.ts")).toContain("NEXT_PUBLIC_PRIVACY_POLICY_URL");
-    expect(resumo).toContain("URL_POLITICA_PRIVACIDADE ? (");
+    expect(resumo).toContain("URL_POLITICA_PRIVACIDADE &&");
   });
 });
 
 describe("rate limit nos endpoints públicos", () => {
   const rotas = [
     "src/app/api/lead/route.ts",
+    "src/app/api/pre-cotacao/route.ts",
     "src/app/api/placa/route.ts",
     "src/app/api/fipe/marcas/route.ts",
     "src/app/api/fipe/modelos/route.ts",
@@ -286,7 +287,7 @@ describe("revalidação da FIPE no servidor", () => {
 describe("versão do consentimento", () => {
   it("fica registrada no snapshot", () => {
     expect(ler("src/lib/config.ts")).toContain('VERSAO_CONSENTIMENTO = "lead-contact-v1"');
-    expect(ler("src/lib/cotacao-servidor.ts")).toContain("consentimentoVersao: VERSAO_CONSENTIMENTO");
+    expect(ler("src/lib/cotacao-servidor.ts")).toContain("consentimentoVersao: previa ? VERSAO_CONSENTIMENTO_PREVIA : VERSAO_CONSENTIMENTO");
     expect(ler("src/lib/leads/types.ts")).toContain("consentimentoVersao: string;");
   });
 });

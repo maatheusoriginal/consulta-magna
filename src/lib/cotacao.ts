@@ -26,6 +26,7 @@ export interface PrecificacaoDaCotacao {
   planoEscolhido: PlanoId;
   participacao: ParticipacaoPrecificada;
   taxaAdesao: number;
+  rastreador?: { mensalidade: number; instalacao: number; obrigatorio: boolean };
 }
 
 /**
@@ -78,6 +79,8 @@ export function montarSnapshot(entrada: {
     nome: entrada.lead.nome,
     telefone: entrada.lead.whatsapp.replace(/\D/g, ""),
     email: entrada.lead.email,
+    ...(entrada.lead.cidade ? { cidade: entrada.lead.cidade, uf: entrada.lead.uf } : {}),
+    ...(entrada.lead.cambio ? { cambio: entrada.lead.cambio } : {}),
 
     placa,
     tipoVeiculo: entrada.veiculo.tipo,
@@ -124,5 +127,6 @@ export function montarSnapshot(entrada: {
     percentualParticipacao: participacao.percentual,
     valorParticipacao: participacao.valor,
     adesao: entrada.precificacao.taxaAdesao,
+    ...(entrada.precificacao.rastreador ? { rastreador: entrada.precificacao.rastreador } : {}),
   };
 }

@@ -5,7 +5,7 @@ import { Wizard } from "@/components/wizard/Wizard";
 import { WizardProvider } from "@/lib/wizard";
 
 export const metadata: Metadata = {
-  title: "Cotação · Magna Proteção Automotiva",
+  title: "Pré-cotação | Vem Pra Magna",
   description:
     "Consulte a tabela FIPE do seu veículo e receba uma recomendação de plano de proteção veicular em poucos minutos.",
 };

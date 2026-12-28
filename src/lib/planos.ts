@@ -25,6 +25,12 @@ export const ITENS_COMPARACAO = [
 
 export const PLANOS: Plano[] = [
   {
+    id: "essencial", nome: "Essencial", subtitulo: "Entrada",
+    descricao: "Conheça as condições e coberturas com seu consultor.",
+    destaques: ["Coberturas e limites precisam ser confirmados no atendimento."],
+    coberturas: ITENS_COMPARACAO.map((label) => ({ label, valor: "A confirmar" })),
+  },
+  {
     id: "bronze",
     nome: "Bronze",
     subtitulo: "Essencial",

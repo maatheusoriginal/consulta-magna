@@ -662,3 +662,23 @@ describe("a FIPE canônica chega ao destino final", () => {
     expect(mensagem).toContain(`R$ ${formatado}/mês`);
   });
 });
+
+describe("pré-cotação para WhatsApp sem persistência obrigatória", () => {
+  it("revalida a FIPE, exige cidade/UF e prepara mensagem para o comercial confirmado", async () => {
+    vi.resetModules();
+    const { POST } = await import("@/app/api/pre-cotacao/route");
+    const solicitacao = {...SOLICITACAO, whatsapp:"", cidade:"Uberlândia", uf:"MG", cambio:"manual", veiculo:{...SOLICITACAO.veiculo, valor:10}};
+    const resp = await POST(requisicao(solicitacao));
+    expect(resp.status).toBe(200);
+    const {snapshot} = await resp.json();
+    expect(snapshot.valorFipe).toBe(28436);
+    expect(snapshot.statusPrecificacao).toBe("ESTIMATED");
+    const msg=whatsAppService.montarMensagem(snapshot);
+    expect(msg).toContain("Uberlândia - MG");
+    expect(msg).toContain("Câmbio: Manual");
+    expect(msg).toContain("Mensalidade estimada");
+    expect(whatsAppService.montarLink(snapshot)).toMatch(/^https:\/\/wa.me\/5534999317079\?text=/);
+    const invalida=await POST(requisicao({...solicitacao,uf:"ZZ"}));
+    expect(invalida.status).toBe(400);
+  });
+});

@@ -4,9 +4,9 @@ import type { NextConfig } from "next";
 if (process.env.NODE_ENV === "production" && !process.env.LEAD_WEBHOOK_URL?.trim()) {
   console.warn(
     "\n[build] ATENÇÃO: LEAD_WEBHOOK_URL não está configurada.\n" +
-      "        Os leads NÃO serão persistidos — o ConsoleLeadRepository apenas\n" +
+      "        O endpoint legado /api/lead não persistirá dados — o ConsoleLeadRepository apenas\n" +
       "        registra um resumo no log do servidor. Configure uma persistência\n" +
-      "        real (webhook, CRM ou banco) antes de publicar.\n",
+      "        real se quiser usar o endpoint legado. A prévia via WhatsApp não depende desse webhook.\n",
   );
 }
 
