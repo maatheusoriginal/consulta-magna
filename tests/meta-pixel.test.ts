@@ -79,6 +79,35 @@ describe("Meta Pixel com consentimento", () => {
     pixel.trackMetaEvent("WhatsAppClick");
     expect(queue().at(-1)).toEqual(["consent", "revoke"]);
   });
+  it("registra a intenção antes da navegação e evita repetição ao entrar na cotação", async () => {
+    const pixel = await import("@/lib/meta-pixel");
+    pixel.setMarketingConsent("accepted");
+    pixel.trackMetaEvent("StartQuote");
+    pixel.trackMetaEvent("StartQuote");
+    url = new URL("https://consulta-magna.vercel.app/cotacao/?modo=manual");
+    pixel.syncMetaPage();
+    pixel.trackMetaEvent("StartQuote");
+    expect(url.pathname).toBe("/cotacao");
+    expect(queue().slice(4)).toEqual([
+      ["trackCustom", "StartQuote"], ["track", "PageView"],
+    ]);
+  });
+
+  it("permite uma nova cotação no mesmo wizard sem duplicar eventos da anterior", async () => {
+    url = new URL("https://consulta-magna.vercel.app/cotacao");
+    const pixel = await import("@/lib/meta-pixel");
+    pixel.setMarketingConsent("accepted");
+    pixel.trackMetaEvent("QuoteCompleted");
+    pixel.trackMetaEvent("Lead");
+    pixel.restartMetaQuote();
+    pixel.trackMetaEvent("QuoteCompleted");
+    pixel.trackMetaEvent("Lead");
+    expect(queue().slice(4)).toEqual([
+      ["trackCustom", "StartQuote"], ["trackCustom", "QuoteCompleted"], ["track", "Lead"],
+      ["trackCustom", "StartQuote"], ["trackCustom", "QuoteCompleted"], ["track", "Lead"],
+    ]);
+  });
+
 });
 
 describe("transferência local da placa", () => {

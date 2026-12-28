@@ -15,6 +15,7 @@ type MetaWindow = Window & { fbq?: Fbq; _fbq?: Fbq };
 let consent: MarketingConsent | null = null;
 let initialized = false;
 let lastPath = "";
+let quoteStarted = false;
 let quoteCompleted = false;
 let leadRegistered = false;
 
@@ -32,10 +33,11 @@ export function getMarketingConsent(): MarketingConsent | null {
  * by Wizard before this function is allowed to start the pixel. */
 export function safeMetaUrl(): URL | null {
   const url = new URL(window.location.href);
-  if (!["/", "/cotacao"].includes(url.pathname)) return null;
-  if (url.pathname === "/cotacao" && url.searchParams.has("placa")) return null;
-  const clean = new URL(url.origin + url.pathname);
-  if (url.pathname === "/cotacao" && url.searchParams.get("modo") === "manual") {
+  const pathname = url.pathname.replace(/\/+$/, "") || "/";
+  if (!["/", "/cotacao"].includes(pathname)) return null;
+  if (pathname === "/cotacao" && url.searchParams.has("placa")) return null;
+  const clean = new URL(url.origin + pathname);
+  if (pathname === "/cotacao" && url.searchParams.get("modo") === "manual") {
     clean.searchParams.set("modo", "manual");
   }
   const clickId = url.searchParams.get("fbclid");
@@ -72,19 +74,29 @@ function ensurePixel(): Fbq {
   return w.fbq!;
 }
 
+function resetQuoteEvents() {
+  quoteStarted = false;
+  quoteCompleted = false;
+  leadRegistered = false;
+}
+
+function startQuote(fbq: Fbq) {
+  if (quoteStarted) return;
+  fbq("trackCustom", "StartQuote");
+  quoteStarted = true;
+}
+
 function syncPage() {
   if (typeof window === "undefined" || getMarketingConsent() !== "accepted") return;
   const url = safeMetaUrl();
   if (!url) return;
   const fbq = ensurePixel();
-  if (lastPath === url.pathname) return;
-  lastPath = url.pathname;
-  fbq("track", "PageView");
-  if (url.pathname === "/cotacao") {
-    quoteCompleted = false;
-    leadRegistered = false;
-    fbq("trackCustom", "StartQuote");
+  if (lastPath !== url.pathname) {
+    if (url.pathname === "/") resetQuoteEvents();
+    fbq("track", "PageView");
+    lastPath = url.pathname;
   }
+  if (url.pathname === "/cotacao") startQuote(fbq);
 }
 
 function sendEvent(event: MetaEvent) {
@@ -94,19 +106,17 @@ function sendEvent(event: MetaEvent) {
   if (!fbq) return;
   switch (event) {
     case "StartQuote":
-      quoteCompleted = false;
-      leadRegistered = false;
-      fbq("trackCustom", event);
+      startQuote(fbq);
       break;
     case "QuoteCompleted":
       if (quoteCompleted) return;
-      quoteCompleted = true;
       fbq("trackCustom", event);
+      quoteCompleted = true;
       break;
     case "Lead":
       if (leadRegistered) return;
-      leadRegistered = true;
       fbq("track", "Lead");
+      leadRegistered = true;
       break;
     case "WhatsAppClick":
       fbq("trackCustom", event);
@@ -120,6 +130,7 @@ export function setMarketingConsent(value: MarketingConsent) {
   if (value === "declined") {
     (window as MetaWindow).fbq?.("consent", "revoke");
     lastPath = "";
+    resetQuoteEvents();
     for (const name of ["_fbp", "_fbc"]) {
       document.cookie = name + "=; Max-Age=0; path=/; SameSite=Lax";
       document.cookie = name + "=; Max-Age=0; path=/; domain=" + window.location.hostname + "; SameSite=Lax";
@@ -136,4 +147,10 @@ export function syncMetaPage() {
 }
 export function trackMetaEvent(event: MetaEvent) {
   try { sendEvent(event); } catch { /* analytics are optional */ }
+}
+
+/** Explicitly restart after the visitor requests another quote in the wizard. */
+export function restartMetaQuote() {
+  resetQuoteEvents();
+  trackMetaEvent("StartQuote");
 }

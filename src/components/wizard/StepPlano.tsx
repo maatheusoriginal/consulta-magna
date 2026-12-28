@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Lightbulb, SlidersHorizontal, Star } from "lucide-react";
+import { useEffect } from "react";
 
 import { Aviso } from "@/components/Aviso";
 import { ListaCoberturas } from "@/components/ListaCoberturas";
@@ -8,11 +9,15 @@ import { Preco } from "@/components/Preco";
 import { VeiculoResumo } from "@/components/VeiculoResumo";
 import { AVISO_SIMULACAO_ESTIMADA } from "@/lib/config";
 import { formatBRL, formatPercentual } from "@/lib/format";
+import { trackMetaEvent } from "@/lib/meta-pixel";
 import { useWizard } from "@/lib/wizard";
 
 export function StepPlano() {
   const { veiculo, recomendado, planoSelecionado, planosOfertados, preco, precosPorPlano, setPlano, irPara } =
     useWizard();
+
+  const cotacaoDisponivel = Boolean(veiculo && recomendado && planoSelecionado && preco && preco.status !== "UNAVAILABLE");
+  useEffect(() => { if (cotacaoDisponivel) trackMetaEvent("QuoteCompleted"); }, [cotacaoDisponivel]);
 
   if (!veiculo) return null;
 

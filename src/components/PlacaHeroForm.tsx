@@ -4,6 +4,7 @@ import { ArrowRight, CircleAlert, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { trackMetaEvent } from "@/lib/meta-pixel";
 import { guardarPlacaInicial } from "@/lib/placa-inicial";
 import { isPlacaValida, normalizePlaca } from "@/lib/format";
 
@@ -19,6 +20,7 @@ export function PlacaHeroForm() {
       return;
     }
     guardarPlacaInicial(placa);
+    trackMetaEvent("StartQuote");
     router.push("/cotacao");
   }
 
@@ -67,7 +69,7 @@ export function PlacaHeroForm() {
 
       <button
         type="button"
-        onClick={() => router.push("/cotacao?modo=manual")}
+        onClick={() => { trackMetaEvent("StartQuote"); router.push("/cotacao?modo=manual"); }}
         className="btn-ghost w-full"
       >
         <Search size={16} strokeWidth={1.8} aria-hidden />

@@ -14,12 +14,16 @@ export function MetaPixel() {
     setOpen(getMarketingConsent() === null);
     setReady(true);
     function onClick(e: MouseEvent) {
-      if (e.target instanceof Element && e.target.closest("[data-meta-contact]")) {
-        trackMetaEvent("WhatsAppClick");
+      if (!(e.target instanceof Element)) return;
+      if (e.target.closest("[data-meta-contact]")) trackMetaEvent("WhatsAppClick");
+      const link = e.target.closest("a[href]");
+      if (link instanceof HTMLAnchorElement && link.origin === window.location.origin &&
+          link.pathname === "/cotacao" && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+        trackMetaEvent("StartQuote");
       }
     }
-    document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
   }, []);
 
   useEffect(() => { syncMetaPage(); }, [pathname, query]);
