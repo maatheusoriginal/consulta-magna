@@ -67,6 +67,7 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env.PLACA_API_URL;
+  delete process.env.API_PLACAS_TOKEN;
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -267,5 +268,49 @@ describe("normalização da placa", () => {
 
   it("formata para exibição com hífen", () => {
     expect(formatPlaca("abc1d23")).toBe("ABC-1D23");
+  });
+});
+
+describe("API Placas legada", () => {
+  it("usa o ano modelo, identifica o tipo, valida o código FIPE e não expõe dados brutos", async () => {
+    process.env.API_PLACAS_TOKEN = "token-de-teste";
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      MARCA: "VW", MODELO: "GOL", ano: "2014", anoModelo: "2015",
+      extra: { tipo_veiculo: "Automovel", combustivel: "Flex", chassi: "DADO_PRIVADO" },
+      fipe: { dados: [
+        { codigo_marca: 59, codigo_modelo: "1", codigo_fipe: "005321-6",
+          ano_modelo: "2015", tipo_modelo: 1, score: 101, texto_valor: "R$ 1,00" },
+        { codigo_marca: 59, codigo_modelo: "2", codigo_fipe: "005322-1",
+          ano_modelo: "2014", tipo_modelo: 1, score: 90 }
+      ]}
+    })));
+    vi.stubGlobal("fetch", fetchMock);
+    const resultado = await consultarPlaca("abc-1d23");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://wdapi2.com.br/consulta/ABC1D23/token-de-teste",
+      expect.objectContaining({ cache: "no-store", redirect: "error" })
+    );
+    expect(resultado.dados).toMatchObject({ ano: 2015, tipo: "carros" });
+    expect(resultado.candidatos).toHaveLength(1);
+    expect(resultado.candidatos[0]).toMatchObject({ codigoFipe: "005321-6", valor: 29000, anoModelo: 2015 });
+    expect(listarMarcas).not.toHaveBeenCalled();
+    expect(JSON.stringify(resultado)).not.toMatch(/DADO_PRIVADO|token-de-teste|referencias/);
+  });
+
+  it("deduplica consultas concorrentes da mesma placa", async () => {
+    process.env.API_PLACAS_TOKEN = "token-de-teste";
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      MARCA: "VW", MODELO: "GOL", anoModelo: "2015"
+    })));
+    vi.stubGlobal("fetch", fetchMock);
+    const resultados = await Promise.all([consultarPlaca("ABC1D23"), consultarPlaca("abc-1d23")]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(resultados[0].precisaTipoVeiculo).toBe(true);
+  });
+
+  it("falha de saldo ou autenticação permite busca manual sem revelar detalhes", async () => {
+    process.env.API_PLACAS_TOKEN = "token-de-teste";
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("saldo indisponível", {status: 402})));
+    expect(await consultarPlaca("ABC1D23")).toEqual({ configurado: true, candidatos: [] });
   });
 });

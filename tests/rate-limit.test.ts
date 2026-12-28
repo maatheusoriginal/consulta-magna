@@ -172,7 +172,7 @@ describe("regras dos endpoints públicos", () => {
   it("não atrapalham o uso normal", () => {
     // Uma cotação completa faz poucas chamadas de cada tipo.
     expect(REGRAS.lead.limite).toBeGreaterThanOrEqual(5);
-    expect(REGRAS.placa.limite).toBeGreaterThanOrEqual(20);
+    expect(REGRAS.placa.limite).toBe(5);
     expect(REGRAS.fipe.limite).toBeGreaterThanOrEqual(100);
     for (const regra of Object.values(REGRAS)) {
       expect(regra.janelaMs).toBeGreaterThanOrEqual(60_000);

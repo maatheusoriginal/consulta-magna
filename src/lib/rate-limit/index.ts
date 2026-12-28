@@ -18,7 +18,7 @@ export const REGRAS = {
   /** Envio de lead: dispara webhook, é o endpoint mais caro. */
   lead: { nome: "lead", limite: 8, janelaMs: 10 * 60 * 1000 },
   /** Consulta de placa: bate em provedor externo e na FIPE. */
-  placa: { nome: "placa", limite: 30, janelaMs: 10 * 60 * 1000 },
+  placa: { nome: "placa", limite: 5, janelaMs: 10 * 60 * 1000 },
   /** Consultas à FIPE: respondem de cache na maior parte das vezes. */
   fipe: { nome: "fipe", limite: 240, janelaMs: 10 * 60 * 1000 },
 } as const satisfies Record<string, RegraRateLimit>;

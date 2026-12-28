@@ -156,6 +156,7 @@ export function StepVeiculo({
   }
 
   async function buscarPorPlaca(tipoInformado?: TipoVeiculo) {
+    if (consultando) return;
     setErro(null);
     setAviso(null);
     setCandidatos([]);
@@ -191,7 +192,9 @@ export function StepVeiculo({
       }
 
       setAviso(
-        `Encontramos ${[resposta.dados?.marca, resposta.dados?.modelo].filter(Boolean).join(" ") || "o veículo"}, mas não conseguimos identificar a versão na tabela FIPE. Selecione marca, modelo e ano.`,
+        resposta.dados
+          ? `Encontramos ${[resposta.dados.marca, resposta.dados.modelo].filter(Boolean).join(" ") || "o veículo"}, mas não conseguimos identificar a versão na tabela FIPE. Selecione marca, modelo e ano.`
+          : "Não foi possível localizar o veículo pela placa agora. Você pode continuar a simulação por marca, modelo e ano.",
       );
       setModo("manual");
     } catch (e) {
