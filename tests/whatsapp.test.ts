@@ -10,7 +10,7 @@ import { EstimatedPricingProvider } from "@/lib/pricing";
 import type { PrecoDisponivel } from "@/lib/pricing/types";
 import { WhatsAppService, whatsAppService } from "@/lib/whatsapp";
 
-const NUMERO_OFICIAL = "5534991960908";
+const NUMERO_OFICIAL = "5534999317079";
 
 /** Monta uma cotação de ponta a ponta, como o wizard faz. */
 function cotacaoDeTeste(): CotacaoPrecificada {

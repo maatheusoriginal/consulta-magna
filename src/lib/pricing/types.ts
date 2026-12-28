@@ -1,4 +1,4 @@
-import type { CategoriaVeiculo, ParticipacaoId, PlanoId } from "../types";
+import type { CategoriaVeiculo, FipeVeiculo, ParticipacaoId, PlanoId } from "../types";
 
 /**
  * Procedência do valor apresentado ao usuário.
@@ -9,7 +9,10 @@ import type { CategoriaVeiculo, ParticipacaoId, PlanoId } from "../types";
  */
 export type PricingStatus = "OFFICIAL" | "ESTIMATED" | "UNAVAILABLE";
 
+export type VeiculoParaPreco = Pick<FipeVeiculo, "codigoFipe" | "anoModelo" | "modelo" | "marca" | "combustivel" | "valor">;
+
 export interface EntradaPrecificacao {
+  veiculo?: VeiculoParaPreco;
   categoria: CategoriaVeiculo;
   valorFipe: number;
   planoId: PlanoId;
@@ -57,6 +60,7 @@ export interface PrecoDisponivel {
   participacoes: ParticipacaoPrecificada[];
   /** Piso da taxa de adesão. A adesão efetiva está em cada modalidade. */
   taxaAdesaoMinima: number;
+  rastreador?: { mensalidade: number; instalacao: number; obrigatorio: boolean };
 }
 
 export type ResultadoPrecificacao = PrecoDisponivel | PrecoIndisponivel;
@@ -71,6 +75,6 @@ export interface PricingProvider {
   readonly nome: string;
   readonly status: PricingStatus;
   /** Planos comercializados para a categoria. Vazio quando não há oferta. */
-  getAvailablePlanIds(categoria: CategoriaVeiculo): PlanoId[];
+  getAvailablePlanIds(categoria: CategoriaVeiculo, veiculo?: VeiculoParaPreco): PlanoId[];
   precificar(entrada: EntradaPrecificacao): ResultadoPrecificacao;
 }

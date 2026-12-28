@@ -41,7 +41,7 @@ export function StepWhatsApp() {
           Sua simulação está pronta
         </h1>
         <p className="mt-2 text-base text-text-secondary">
-          Continue o atendimento pelo WhatsApp, {snapshot.nome.split(" ")[0]}.
+          Sua mensagem está pronta para envio pelo WhatsApp, {snapshot.nome.split(" ")[0]}.
         </p>
       </header>
 
@@ -95,7 +95,7 @@ export function StepWhatsApp() {
 
         {temPrecificacao(snapshot) ? (
           <div className="mt-5 flex items-baseline justify-between gap-4 border-t border-border-subtle pt-5">
-            <p className="text-sm font-semibold">Mensalidade</p>
+            <p className="text-sm font-semibold">Mensalidade estimada</p>
             <p className="flex items-baseline gap-1">
               <span className="text-3xl font-extrabold tracking-[-0.03em]">
                 {formatBRL(snapshot.mensalidade)}

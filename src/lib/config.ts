@@ -5,16 +5,16 @@
  * sempre o `whatsAppService` (`src/lib/whatsapp.ts`), que lê daqui.
  */
 
-/** Número oficial do consultor: +55 34 99196-0908. */
-const WHATSAPP_PADRAO = "5534991960908";
+/** WhatsApp comercial confirmado do Vem Pra Magna: +55 34 99931-7079. */
+const WHATSAPP_PADRAO = "5534999317079";
 
 export const WHATSAPP_NUMERO = (
-  process.env.NEXT_PUBLIC_WHATSAPP_NUMERO || WHATSAPP_PADRAO
+  process.env.NEXT_PUBLIC_VEM_PRAMAGNA_WHATSAPP || WHATSAPP_PADRAO
 ).replace(/\D/g, "");
 
 export const MARCA = {
-  nome: "Magna",
-  nomeCompleto: "Magna Proteção Automotiva",
+  nome: "Vem Pra Magna",
+  nomeCompleto: "Vem Pra Magna",
   descricao:
     "Proteção veicular com transparência nas coberturas, participações e carências.",
 };
@@ -35,7 +35,10 @@ export const URL_POLITICA_PRIVACIDADE = (
  * cada cliente aceitou. Ao mudar o texto, incremente a versão.
  */
 export const VERSAO_CONSENTIMENTO = "lead-contact-v1";
+export const VERSAO_CONSENTIMENTO_PREVIA = "vem-pra-magna-preview-v1";
+export const INSTAGRAM_URL = "https://www.instagram.com/vempramagna/";
+export const INSTAGRAM_HANDLE = "@vempramagna";
 
 /** Texto exibido enquanto a mensalidade vier de regra inferida. */
 export const AVISO_SIMULACAO_ESTIMADA =
-  "Simulação estimada. Valores sujeitos à confirmação.";
+  "Prévia de cotação, sem compromisso. Valores, coberturas e condições podem mudar após análise e confirmação do consultor.";

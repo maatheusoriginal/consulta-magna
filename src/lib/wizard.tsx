@@ -74,7 +74,7 @@ const ESTADO_INICIAL: EstadoWizard = {
   snapshot: null,
 };
 
-const CHAVE_STORAGE = "magna:cotacao";
+const CHAVE_STORAGE = "vempramagna:previa-v2";
 
 function perfilCompleto(perfil: Partial<PerfilRespostas>): perfil is PerfilRespostas {
   return (
@@ -145,7 +145,7 @@ export function WizardProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hidratado) return;
     try {
-      sessionStorage.setItem(CHAVE_STORAGE, JSON.stringify(estado));
+      sessionStorage.setItem(CHAVE_STORAGE, JSON.stringify({ ...estado, lead: null, snapshot: null, tela: estado.tela === "whatsapp" ? "resumo" : estado.tela }));
     } catch {
       // Ignorado de propósito: persistir é uma conveniência, não um requisito.
     }
@@ -220,7 +220,7 @@ export function WizardProvider({ children }: { children: ReactNode }) {
       : estado.perfil;
     const completo = perfilCompleto(perfil);
 
-    const idsOfertados = categoria ? pricingProvider.getAvailablePlanIds(categoria) : [];
+    const idsOfertados = categoria ? pricingProvider.getAvailablePlanIds(categoria, veiculo ?? undefined) : [];
     const ofertados = planosDisponiveis(idsOfertados);
 
     // O plano recomendado sai apenas do questionário — a finalidade (particular
@@ -254,6 +254,7 @@ export function WizardProvider({ children }: { children: ReactNode }) {
         ? pricingProvider.precificar({
             categoria,
             valorFipe: veiculo.valor,
+            veiculo,
             planoId,
             usoComercial,
           })

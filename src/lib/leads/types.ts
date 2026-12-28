@@ -1,4 +1,4 @@
-import type { PerfilRespostas, PlanoId, TipoVeiculo, UsoPrecificacao } from "../types";
+import type { Cambio, PerfilRespostas, PlanoId, TipoVeiculo, UsoPrecificacao } from "../types";
 import type { PricingStatus } from "../pricing/types";
 
 /** Dados presentes em qualquer cotação, com ou sem precificação disponível. */
@@ -17,6 +17,9 @@ interface CotacaoSnapshotBase {
   nome: string;
   telefone: string;
   email?: string;
+  cidade?: string;
+  uf?: string;
+  cambio?: Cambio;
 
   // Veículo
   /** Placa normalizada (ABC1D23). Obrigatória: o consultor depende dela. */
@@ -54,6 +57,7 @@ export interface CotacaoPrecificada extends CotacaoSnapshotBase {
   percentualParticipacao: number | null;
   valorParticipacao: number;
   adesao: number;
+  rastreador?: { mensalidade: number; instalacao: number; obrigatorio: boolean };
 }
 
 /**

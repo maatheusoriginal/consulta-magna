@@ -89,6 +89,7 @@ export function StepPlano() {
         </p>
         <p className="mt-1 text-xs text-text-muted">{AVISO_SIMULACAO_ESTIMADA}</p>
 
+        {preco.rastreador && <p className="mt-3 text-sm text-text-secondary">Rastreador incluso na estimativa. Instalação: {formatBRL(preco.rastreador.instalacao)} (a confirmar).</p>}
         <div className="mt-6">
           <ListaCoberturas itens={planoSelecionado.destaques} />
         </div>
@@ -140,8 +141,8 @@ export function StepPlano() {
       </div>
 
       {outros.length === 0 ? null : (
-      <section>
-        <h3 className="mb-3 text-sm font-semibold text-text-secondary">Outras opções</h3>
+      <details>
+        <summary className="mb-3 cursor-pointer text-sm font-semibold text-text-secondary">Ver outras opções de plano</summary>
         <ul className="space-y-2">
           {outros.map((plano) => (
             <li key={plano.id}>
@@ -171,7 +172,7 @@ export function StepPlano() {
             </li>
           ))}
         </ul>
-      </section>
+      </details>
       )}
     </div>
   );

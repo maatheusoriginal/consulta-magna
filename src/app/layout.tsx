@@ -1,20 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+
 
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  title: "Magna · Consultor Digital de Proteção Veicular",
+  title: "Vem Pra Magna | Simule sua proteção veicular",
   description:
     "Consulte seu veículo na tabela FIPE, conte o que é importante para você e receba uma recomendação de plano de proteção veicular em poucos minutos.",
   openGraph: {
-    title: "Magna · Consultor Digital de Proteção Veicular",
+    title: "Vem Pra Magna | Simule sua proteção veicular",
     description:
       "Cotação de proteção veicular personalizada, com valores da tabela FIPE e comparação transparente entre planos.",
     type: "website",
@@ -30,7 +24,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={inter.variable}>
+    <html lang="pt-BR" >
       <body className="min-h-dvh bg-bg-primary font-sans">{children}</body>
     </html>
   );

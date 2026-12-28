@@ -28,6 +28,7 @@ const PERGUNTAS = [
     campo: "prioridade" as const,
     titulo: "O que é mais importante para você?",
     opcoes: [
+      { valor: "guincho" as const, label: "Guincho e assistência 24h" },
       { valor: "roubo" as const, label: "Roubo e furto" },
       { valor: "colisao" as const, label: "Colisão e acidentes" },
       { valor: "terceiros" as const, label: "Proteção para terceiros" },
@@ -36,7 +37,7 @@ const PERGUNTAS = [
   },
   {
     campo: "viagens" as const,
-    titulo: "Você costuma viajar ou rodar longas distâncias?",
+    titulo: "Você costuma viajar ou rodar longas distâncias? (opcional)",
     opcoes: [
       { valor: "quase-nunca" as const, label: "Quase nunca" },
       { valor: "as-vezes" as const, label: "Às vezes" },
@@ -45,7 +46,7 @@ const PERGUNTAS = [
   },
   {
     campo: "carroReserva" as const,
-    titulo: "Ter um veículo reserva seria importante para você?",
+    titulo: "Carro reserva é importante para você? (opcional)",
     opcoes: [
       { valor: "nao-preciso" as const, label: "Não preciso" },
       { valor: "interessante" as const, label: "Seria interessante" },
@@ -54,7 +55,7 @@ const PERGUNTAS = [
   },
   {
     campo: "terceiros" as const,
-    titulo: "Quanto você valoriza uma proteção maior para terceiros?",
+    titulo: "Proteção maior para terceiros? (opcional)",
     opcoes: [
       { valor: "nao-prioridade" as const, label: "Não é prioridade" },
       { valor: "intermediaria" as const, label: "Proteção intermediária" },
@@ -63,7 +64,7 @@ const PERGUNTAS = [
   },
   {
     campo: "vidros" as const,
-    titulo: "Proteção para vidros, faróis e retrovisores é importante?",
+    titulo: "Proteção para vidros, faróis e retrovisores? (opcional)",
     opcoes: [
       { valor: "nao" as const, label: "Não" },
       { valor: "um-pouco" as const, label: "Um pouco" },
@@ -73,19 +74,19 @@ const PERGUNTAS = [
 ];
 
 export function StepPerfil() {
-  const { perfil, finalidadeFixa, setPerfil, irPara } = useWizard();
+  const { perfil, veiculo, finalidadeFixa, setPerfil, irPara } = useWizard();
   const [tentouAvancar, setTentouAvancar] = useState(false);
 
   const faltando = [
     !finalidadeFixa && !perfil.finalidade && "finalidade",
-    ...PERGUNTAS.map((p) => (!perfil[p.campo] ? p.campo : null)),
+    !perfil.prioridade && "prioridade",
   ].filter(Boolean);
 
   const completo = faltando.length === 0;
 
   function avancar() {
     setTentouAvancar(true);
-    if (completo) irPara("plano");
+    if (completo) { setPerfil({ viagens: perfil.viagens ?? "quase-nunca", carroReserva: veiculo?.tipo === "motos" ? "nao-preciso" : perfil.carroReserva ?? "nao-preciso", terceiros: perfil.terceiros ?? "nao-prioridade", vidros: perfil.vidros ?? "nao" }); irPara("plano"); }
   }
 
   return (
@@ -95,7 +96,7 @@ export function StepPerfil() {
           Como você utiliza o seu veículo?
         </h1>
         <p className="mt-2 text-base text-text-secondary">
-          Personalizamos a recomendação para você pagar apenas pelo que realmente precisa.
+          Informe como utiliza o veículo e o que você mais precisa. As outras preferências são opcionais.
         </p>
       </header>
 
@@ -131,10 +132,10 @@ export function StepPerfil() {
       <section className="space-y-6">
         <div className="flex items-baseline justify-between">
           <h2 className="text-base font-semibold">Questionário rápido de perfil</h2>
-          <span className="text-xs font-medium text-text-muted">{PERGUNTAS.length} perguntas</span>
+          <span className="text-xs font-medium text-text-muted"></span>
         </div>
 
-        {PERGUNTAS.map((pergunta, indice) => (
+        {PERGUNTAS.filter(p => veiculo?.tipo !== "motos" || p.campo !== "carroReserva").map((pergunta, indice) => (
           <div key={pergunta.campo} className="card rounded-card-lg p-5">
             <div className="mb-4 flex gap-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-subtle text-xs font-bold text-primary">
@@ -156,7 +157,7 @@ export function StepPerfil() {
 
       {tentouAvancar && !completo ? (
         <p className="text-sm text-primary" role="alert">
-          Responda todas as perguntas para receber a recomendação certa.
+          Informe a finalidade e sua prioridade para receber a recomendação certa.
         </p>
       ) : null}
 

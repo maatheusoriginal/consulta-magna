@@ -1,6 +1,7 @@
 import "server-only";
 
-import { VERSAO_CONSENTIMENTO } from "./config";
+import { VERSAO_CONSENTIMENTO, VERSAO_CONSENTIMENTO_PREVIA } from "./config";
+import { UFS, inferirCambio } from "./localizacao";
 import { gerarCodigoSimulacao, gerarSimulationId, montarSnapshot } from "./cotacao";
 import { FipeError, consultarPreco } from "./fipe";
 import { isEmailValido, isPlacaValida, isWhatsAppValido, normalizePlaca } from "./format";
@@ -38,7 +39,7 @@ export const MENSAGEM_FIPE_INDISPONIVEL =
 
 const TIPOS: TipoVeiculo[] = ["carros", "motos", "caminhoes"];
 const PARTICIPACOES: ParticipacaoId[] = ["padrao", "reduzida", "minima", "zero"];
-const PLANOS: PlanoId[] = ["bronze", "prata", "ouro", "premium"];
+const PLANOS: PlanoId[] = ["essencial", "bronze", "prata", "ouro", "premium"];
 
 export interface VeiculoSolicitado {
   tipo: TipoVeiculo;
@@ -141,7 +142,7 @@ function validarPerfil(bruto: unknown): PerfilRespostas | null | string {
 
   const campos: Record<string, readonly string[]> = {
     finalidade: ["particular", "aplicativo"],
-    prioridade: ["roubo", "colisao", "terceiros", "completa"],
+    prioridade: ["guincho", "roubo", "colisao", "terceiros", "completa"],
     viagens: ["quase-nunca", "as-vezes", "frequencia"],
     carroReserva: ["nao-preciso", "interessante", "muito-importante"],
     terceiros: ["nao-prioridade", "intermediaria", "alta"],
@@ -196,17 +197,20 @@ async function revalidarNaFipe(
 }
 
 /** Valida a solicitação e reconstrói a cotação inteiramente no servidor. */
-export async function reconstruirCotacao(bruto: unknown): Promise<ResultadoReconstrucao> {
+export async function reconstruirCotacao(bruto: unknown, previa = false): Promise<ResultadoReconstrucao> {
   if (!bruto || typeof bruto !== "object") return falha("Corpo da requisição inválido.");
   const corpo = bruto as Record<string, unknown>;
 
   // ----------------------------------------------------------------- contato
   const nome = texto(corpo.nome);
-  if (nome.length < 2) return falha("Informe o nome completo.");
+  if (nome.length < 2 || nome.length > 120) return falha("Informe o nome completo.");
 
   const whatsapp = texto(corpo.whatsapp);
-  if (!isWhatsAppValido(whatsapp)) return falha("Informe um WhatsApp válido com DDD.");
+  if ((!previa || whatsapp) && !isWhatsAppValido(whatsapp)) return falha("Informe um WhatsApp válido com DDD.");
 
+  const cidade = texto(corpo.cidade);
+  const uf = texto(corpo.uf).toUpperCase();
+  if (previa && (cidade.length < 2 || cidade.length > 100 || !UFS.includes(uf))) return falha("Informe sua cidade e estado.");
   const email = texto(corpo.email);
   if (email && !isEmailValido(email)) return falha("E-mail inválido.");
 
@@ -236,14 +240,14 @@ export async function reconstruirCotacao(bruto: unknown): Promise<ResultadoRecon
     codigo: gerarCodigoSimulacao(),
     placa,
     consentimentoEm: new Date().toISOString(),
-    consentimentoVersao: VERSAO_CONSENTIMENTO,
-    lead: { nome, whatsapp, email: email || undefined },
+    consentimentoVersao: previa ? VERSAO_CONSENTIMENTO_PREVIA : VERSAO_CONSENTIMENTO,
+    lead: { nome, whatsapp, email: email || undefined, ...(previa ? { cidade, uf, cambio: (corpo.cambio === "automatico" || corpo.cambio === "manual" ? corpo.cambio : inferirCambio(revalidado.modelo) ?? "nao-informado" as const) } : {}) },
     veiculo: { ...revalidado, placa },
   };
 
   // ------------------------------------------------- oferta real da categoria
   const categoria = categoriaDoTipo(revalidado.tipo);
-  const planosDaCategoria = pricingProvider.getAvailablePlanIds(categoria);
+  const planosDaCategoria = pricingProvider.getAvailablePlanIds(categoria, previa ? revalidado : undefined);
 
   if (planosDaCategoria.length === 0) {
     // Categoria sem regra: nenhum valor pode vir do cliente, e nenhum é criado.
@@ -253,7 +257,7 @@ export async function reconstruirCotacao(bruto: unknown): Promise<ResultadoRecon
 
     return {
       ok: true,
-      snapshot: montarSnapshot({ ...identidade, perfil: null, precificacao: null }),
+      snapshot: montarSnapshot({ ...identidade, perfil: previa ? perfil : null, precificacao: null }),
     };
   }
 
@@ -280,6 +284,7 @@ export async function reconstruirCotacao(bruto: unknown): Promise<ResultadoRecon
     categoria,
     // O valor é o da FIPE revalidada, jamais o enviado pelo cliente.
     valorFipe: revalidado.valor,
+    ...(previa ? { veiculo: revalidado } : {}),
     planoId: planoEscolhido as PlanoId,
     usoComercial,
   });
@@ -312,6 +317,7 @@ export async function reconstruirCotacao(bruto: unknown): Promise<ResultadoRecon
         planoEscolhido: planoEscolhido as PlanoId,
         participacao,
         taxaAdesao: participacao.taxaAdesao,
+        rastreador: preco.rastreador,
       },
     }),
   };

@@ -4,7 +4,7 @@ import { tratarErro, erro } from "@/lib/api";
 import { REGRAS, aplicarRateLimit } from "@/lib/rate-limit";
 import { isTipoVeiculo, listarModelos } from "@/lib/fipe";
 
-export const revalidate = 86400;
+export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const limite = await aplicarRateLimit(request, REGRAS.fipe);

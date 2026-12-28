@@ -1,3 +1,4 @@
+import { CAMBIO_LABEL } from "./localizacao";
 import { WHATSAPP_NUMERO } from "./config";
 import { formatBRL, formatPercentual, formatPlaca } from "./format";
 import { temPrecificacao, type CotacaoSnapshot } from "./leads/types";
@@ -27,6 +28,27 @@ export class WhatsAppService {
   montarMensagem(cotacao: CotacaoSnapshot): string {
     if (!cotacao.placa) {
       throw new Error("A mensagem do WhatsApp exige a placa do veículo.");
+    }
+
+    if (cotacao.cidade && cotacao.uf) {
+      const p = cotacao.respostasQuestionario;
+      const prioridades = {guincho:"Guincho e assistência 24h",roubo:"Roubo e furto",colisao:"Colisão",terceiros:"Proteção a terceiros",completa:"Proteção completa"};
+      const linhas = ["Olá! Fiz uma simulação no *Vem Pra Magna* e quero confirmar minha cotação.", "", "*MEUS DADOS*", `Nome: ${cotacao.nome}`, `Cidade/UF: ${cotacao.cidade} - ${cotacao.uf}`, "", "*VEÍCULO*", `Placa: ${formatPlaca(cotacao.placa)}`, `Modelo: ${cotacao.marca} ${cotacao.modelo} ${cotacao.ano}`, `FIPE: ${formatBRL(cotacao.valorFipe)} (${cotacao.codigoFipe})`];
+      if (cotacao.tipoVeiculo !== "motos" && cotacao.cambio) linhas.push(`Câmbio: ${CAMBIO_LABEL[cotacao.cambio]}`);
+      if (cotacao.usoDeclarado) linhas.push(`Uso: ${cotacao.usoDeclarado}`);
+      if (p) {
+        linhas.push(`Prioridade: ${prioridades[p.prioridade]}`);
+        if(cotacao.tipoVeiculo === "carros" && p.carroReserva !== "nao-preciso") linhas.push("Tenho interesse em carro reserva.");
+        if(p.viagens === "frequencia") linhas.push("Viajo com frequência.");
+        if(p.terceiros === "alta") linhas.push("Quero maior proteção para terceiros.");
+        if(p.vidros === "sim") linhas.push("Tenho interesse em proteção de vidros.");
+      }
+      if (temPrecificacao(cotacao)) {
+        linhas.push("", "*PRÉVIA DA COTAÇÃO*", `Plano: ${cotacao.planoEscolhido.toUpperCase()}`, `Mensalidade estimada: ${formatBRL(cotacao.mensalidade)}/mês`, `Coparticipação estimada: ${cotacao.percentualParticipacao===null?"zero no primeiro evento":formatPercentual(cotacao.percentualParticipacao)+" — "+formatBRL(cotacao.valorParticipacao)}`, `Adesão estimada: ${formatBRL(cotacao.adesao)}`);
+        if(cotacao.rastreador) linhas.push(`Rastreador incluso: ${formatBRL(cotacao.rastreador.mensalidade)}/mês; instalação estimada: ${formatBRL(cotacao.rastreador.instalacao)}`);
+      } else linhas.push("", "Gostaria de uma análise personalizada para este veículo.");
+      linhas.push("", "Entendo que é apenas uma prévia e os valores e condições podem mudar após análise.", "Podemos confirmar a proposta?");
+      return linhas.join("\n");
     }
 
     const linhas: string[] = [

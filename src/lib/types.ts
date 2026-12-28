@@ -57,14 +57,14 @@ export type Finalidade = "particular" | "aplicativo";
 
 export interface PerfilRespostas {
   finalidade: Finalidade;
-  prioridade: "roubo" | "colisao" | "terceiros" | "completa";
+  prioridade: "guincho" | "roubo" | "colisao" | "terceiros" | "completa";
   viagens: "quase-nunca" | "as-vezes" | "frequencia";
   carroReserva: "nao-preciso" | "interessante" | "muito-importante";
   terceiros: "nao-prioridade" | "intermediaria" | "alta";
   vidros: "nao" | "um-pouco" | "sim";
 }
 
-export type PlanoId = "bronze" | "prata" | "ouro" | "premium";
+export type PlanoId = "essencial" | "bronze" | "prata" | "ouro" | "premium";
 
 export interface CoberturaItem {
   /** Rótulo usado na tabela comparativa */
@@ -92,8 +92,13 @@ export interface Plano {
 
 export type ParticipacaoId = "padrao" | "reduzida" | "minima" | "zero";
 
+export type Cambio = "automatico" | "manual" | "nao-informado";
+
 export interface Lead {
   nome: string;
   whatsapp: string;
   email?: string;
+  cidade?: string;
+  uf?: string;
+  cambio?: Cambio;
 }

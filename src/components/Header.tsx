@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Camera } from "lucide-react";
+import { INSTAGRAM_URL } from "@/lib/config";
 
 import { Logo } from "./Logo";
 
@@ -26,13 +28,14 @@ export function Header() {
               {link.label}
             </a>
           ))}
+          <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label="Instagram Vem Pra Magna"><Camera size={20} className="text-primary"/></a>
         </nav>
 
         <Link
           href="/cotacao"
           className="inline-flex h-10 items-center justify-center rounded-btn bg-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
         >
-          Fazer cotação
+          Simular agora
         </Link>
       </div>
     </header>

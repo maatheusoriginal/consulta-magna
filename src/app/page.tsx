@@ -1,317 +1,61 @@
-import {
-  BadgeCheck,
-  Car,
-  CircleCheck,
-  GitCompareArrows,
-  MessageCircle,
-  ShieldCheck,
-  SlidersHorizontal,
-} from "lucide-react";
+import { ArrowRight, Car, CheckCircle, Clock, HeartHandshake, MessageCircle, ShieldCheck, Truck } from "lucide-react";
 import Link from "next/link";
-
-import { Aviso } from "@/components/Aviso";
-import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
 import { PlacaHeroForm } from "@/components/PlacaHeroForm";
-import { Preco } from "@/components/Preco";
-import { AVISO_SIMULACAO_ESTIMADA } from "@/lib/config";
-import { formatBRL } from "@/lib/format";
-import { PLANOS } from "@/lib/planos";
-import { PRICING_CONFIG, pricingProvider } from "@/lib/pricing";
+import { whatsAppService } from "@/lib/whatsapp";
 
-const BENEFICIOS = [
-  {
-    icone: SlidersHorizontal,
-    titulo: "Cotação personalizada",
-    texto: "Adequada às suas necessidades e preferências.",
-  },
-  {
-    icone: GitCompareArrows,
-    titulo: "Compare diferentes planos",
-    texto: "Opções claras para você escolher com tranquilidade.",
-  },
-  {
-    icone: MessageCircle,
-    titulo: "Continue o atendimento pelo WhatsApp",
-    texto: "Tire dúvidas e finalize com praticidade.",
-  },
+const beneficios = [
+  { icon: ShieldCheck, titulo:"Proteção que faz sentido", texto:"Encontre uma opção de acordo com o seu veículo e o que você mais precisa.", },
+  { icon: Truck, titulo:"Assistência na estrada", texto:"Conheça os planos com assistência 24h e opções de guincho.", },
+  { icon: HeartHandshake, titulo:"Atendimento de verdade", texto:"Fale diretamente com um consultor para confirmar valores e tirar dúvidas.", },
 ];
-
-const PASSOS = [
-  {
-    titulo: "Identifique o veículo",
-    texto: "Informe a placa ou escolha marca, modelo e ano. Buscamos o valor na tabela FIPE.",
-  },
-  {
-    titulo: "Conte o que importa para você",
-    texto: "Cinco perguntas rápidas sobre como você usa o veículo e o que quer proteger.",
-  },
-  {
-    titulo: "Receba e compare",
-    texto: "Mostramos o plano indicado, os outros três e o efeito de cada participação.",
-  },
-  {
-    titulo: "Continue pelo WhatsApp",
-    texto: "Só pedimos seus dados depois da cotação pronta, para falar com um consultor.",
-  },
+const perguntas = [
+  ["O valor da simulação é definitivo?", "Não. É uma estimativa baseada no valor FIPE, perfil do veículo e referências de cotações. A proposta final depende da análise do consultor."],
+  ["Posso simular sem saber a placa?", "Sim. Você pode selecionar a categoria, marca, modelo e ano para obter o valor FIPE. Informe a placa ao continuar o atendimento."],
+  ["Uso meu carro para Uber ou táxi. Posso simular?", "Sim. Informe o uso de trabalho. O simulador considera uma estimativa específica para essa finalidade, com coparticipação diferenciada."],
+  ["O que é coparticipação?", "É o valor que pode ser pago pelo associado em caso de evento coberto, conforme as condições do plano. A modalidade zero, quando disponível, aplica-se ao primeiro evento, conforme confirmação."],
+  ["Preciso pagar alguma coisa para simular?", "Não. Você pode fazer a prévia sem compromisso e decidir se quer conversar com um consultor."],
 ];
-
-const DUVIDAS = [
-  {
-    pergunta: "Qual a diferença entre adesão e participação?",
-    resposta: `A adesão é um valor único de filiação e ativação da proteção, a partir de ${formatBRL(PRICING_CONFIG.taxaAdesaoMinima)}. A participação é o valor pago apenas quando há um evento coberto, com piso mínimo contratual de ${formatBRL(PRICING_CONFIG.participacaoMinima)}.`,
-  },
-  {
-    pergunta: "De onde vem o valor FIPE mostrado na cotação?",
-    resposta:
-      "Fazemos a consulta à tabela FIPE em tempo real por APIs públicas e gratuitas que espelham os dados da Fundação FIPE, sempre no mês de referência mais recente. O código FIPE do veículo aparece na tela para você conferir.",
-  },
-  {
-    pergunta: "Existe carência?",
-    resposta:
-      "Sim, e mostramos todas: carro reserva e vidros têm 7 dias de carência. A modalidade de participação zero tem 60 dias de carência para acionamento.",
-  },
-  {
-    pergunta: "Preciso informar meus dados para ver o preço?",
-    resposta:
-      "Não. A cotação completa aparece antes de qualquer cadastro. Nome e WhatsApp só são pedidos se você quiser continuar o atendimento com um consultor.",
-  },
-];
-
-/** Valor de referência só para ilustrar os preços na vitrine da home. */
-const FIPE_EXEMPLO = 28436;
-
-/** Mensalidade de vitrine de cada plano, vinda do PricingProvider (status ESTIMATED). */
-function precosDeVitrine(): Record<string, number | null> {
-  return Object.fromEntries(
-    PLANOS.map((plano) => {
-      const resultado = pricingProvider.precificar({
-        categoria: "CAR",
-        valorFipe: FIPE_EXEMPLO,
-        planoId: plano.id,
-        usoComercial: false,
-      });
-      return [plano.id, resultado.status === "UNAVAILABLE" ? null : resultado.mensalidadeBase];
-    }),
-  );
-}
-
 export default function Home() {
-  const precos = precosDeVitrine();
-  const ouro = PLANOS.find((p) => p.id === "ouro")!;
-  const taxaAdesaoMinima = PRICING_CONFIG.taxaAdesaoMinima;
-  const participacaoMinima = PRICING_CONFIG.participacaoMinima;
-
-  return (
-    <div className="flex min-h-dvh flex-col">
-      <Header />
-
-      <main className="flex-1">
-        {/* Hero */}
-        <section className="mx-auto max-w-compare px-5 py-12 md:px-8 md:py-20">
-          <div className="grid items-start gap-12 lg:grid-cols-[1fr_minmax(0,480px)] lg:gap-16">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-bg-secondary px-3 py-1.5 text-xs font-semibold text-text-secondary">
-                <BadgeCheck size={14} strokeWidth={1.8} className="text-primary" aria-hidden />
-                Consulta gratuita
-              </span>
-
-              <h1 className="mt-6 text-[34px] font-bold leading-[1.1] md:text-[52px]">
-                A proteção sob medida
-                <br />
-                para o seu veículo.
-              </h1>
-
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-text-secondary md:text-lg">
-                Consulte seu veículo, conte o que é importante para você e encontre uma opção de
-                proteção adequada ao seu perfil.
-              </p>
-
-              <div className="mt-8 rounded-card-xl border border-border-subtle bg-white p-6 shadow-card-elevated lg:max-w-md">
-                <div className="mb-5 flex items-center gap-2">
-                  <Car size={18} strokeWidth={1.8} className="text-primary" aria-hidden />
-                  <p className="text-base font-semibold">Identificação do veículo</p>
-                </div>
-                <PlacaHeroForm />
-              </div>
-
-              <ul className="mt-10 grid gap-6 sm:grid-cols-3">
-                {BENEFICIOS.map(({ icone: Icone, titulo, texto }) => (
-                  <li key={titulo}>
-                    <Icone size={20} strokeWidth={1.8} className="text-primary" aria-hidden />
-                    <p className="mt-3 text-sm font-semibold">{titulo}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-text-secondary">{texto}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Mockup da própria interface, conforme DESIGN.md §14 */}
-            <div
-              aria-hidden
-              className="hidden space-y-4 rounded-card-xl bg-bg-secondary p-6 lg:block"
-            >
-              <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-                Cotação instantânea
-              </p>
-
-              <div className="card rounded-card-lg p-5">
-                <div className="flex items-center gap-2">
-                  <CircleCheck size={16} strokeWidth={1.8} className="text-primary" />
-                  <p className="text-xs font-semibold text-text-secondary">Veículo localizado</p>
-                </div>
-                <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
-                  Volkswagen
-                </p>
-                <p className="text-xl font-bold leading-tight">Gol 1.0 Total Flex 8V 5p</p>
-                <p className="mt-1 text-sm text-text-secondary">2013 · Gasolina/Etanol</p>
-                <div className="mt-4 rounded-card bg-bg-secondary p-4">
-                  <p className="text-xs font-medium text-text-secondary">Valor de referência FIPE</p>
-                  <p className="mt-1 text-2xl font-extrabold tracking-[-0.03em]">
-                    {formatBRL(FIPE_EXEMPLO)}
-                  </p>
-                  <p className="mt-1 text-xs text-text-muted">Cód. FIPE 005324-4</p>
-                </div>
-              </div>
-
-              <div className="rounded-card-lg border-2 border-primary bg-white p-5 shadow-card-primary">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
-                  Recomendado para você
-                </span>
-                <p className="mt-3 text-lg font-bold">Plano {ouro.nome}</p>
-                {precos.ouro !== null ? <Preco valor={precos.ouro} tamanho="md" className="mt-1" /> : null}
-                <ul className="mt-4 space-y-2">
-                  {ouro.destaques.slice(0, 3).map((item) => (
-                    <li key={item} className="flex gap-2 text-xs text-text-secondary">
-                      <CircleCheck size={14} strokeWidth={1.8} className="mt-0.5 shrink-0 text-primary" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
+  const contato = whatsAppService.montarLinkComTexto("Olá! Vim pelo site Vem Pra Magna e gostaria de uma cotação de proteção veicular.");
+  return <div className="min-h-screen bg-white">
+    <Header/>
+    <main>
+      <section id="simular" className="hero-magna relative isolate overflow-hidden bg-[#101116] text-white">
+        <div className="hero-photo absolute inset-0 -z-20" />
+        <div className="hero-shade absolute inset-0 -z-10"/>
+        <div className="mx-auto grid max-w-compare items-center gap-10 px-5 pb-12 pt-14 md:min-h-[620px] md:grid-cols-[1.2fr_0.8fr] md:px-8 md:py-20 lg:gap-20">
+          <div className="max-w-[620px]">
+            <p className="mb-5 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-white/80"><span className="h-2 w-2 rounded-full bg-primary"/> Proteção veicular</p>
+            <h1 className="text-[43px] font-extrabold leading-[0.99] tracking-[-0.05em] sm:text-[62px] lg:text-[74px]">Seu caminho.<br/>Sua tranquilidade.<br/><span className="text-[#ff3946]">Vem Pra Magna.</span></h1>
+            <p className="mt-6 max-w-md text-lg leading-relaxed text-white/80">Descubra a proteção ideal para o seu veículo e receba uma prévia personalizada em poucos passos.</p>
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-white/90"><span className="flex items-center gap-2"><CheckCircle size={17} className="text-[#ff5260]"/> Sem compromisso</span><span className="flex items-center gap-2"><Clock size={17} className="text-[#ff5260]"/> Consulta rápida</span></div>
           </div>
-        </section>
-
-        {/* Como funciona */}
-        <section id="como-funciona" className="border-t border-border-subtle bg-bg-secondary">
-          <div className="mx-auto max-w-compare px-5 py-16 md:px-8 md:py-20">
-            <h2 className="text-[28px] font-bold leading-tight md:text-[40px]">Como funciona</h2>
-            <p className="mt-3 max-w-2xl text-base text-text-secondary">
-              Quatro etapas curtas, uma decisão por tela e nenhum dado pedido antes da hora.
-            </p>
-
-            <ol className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-              {PASSOS.map((passo, indice) => (
-                <li key={passo.titulo} className="card rounded-card-lg p-6">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-red-subtle text-sm font-bold text-primary">
-                    {indice + 1}
-                  </span>
-                  <p className="mt-4 text-base font-semibold">{passo.titulo}</p>
-                  <p className="mt-2 text-sm leading-relaxed text-text-secondary">{passo.texto}</p>
-                </li>
-              ))}
-            </ol>
+          <div className="rounded-[24px] bg-white p-6 text-text-primary shadow-2xl sm:p-8">
+            <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-subtle text-primary"><Car size={25}/></div>
+            <h2 className="text-[26px] font-extrabold leading-tight">Quanto custa proteger seu veículo?</h2>
+            <p className="mb-6 mt-2 text-sm leading-relaxed text-text-secondary">Comece pela placa ou escolha o modelo do veículo.</p>
+            <PlacaHeroForm/>
+            <p className="mt-4 border-t border-border-subtle pt-4 text-xs leading-relaxed text-text-secondary">Os valores são estimativas e podem mudar após confirmação da proposta.</p>
           </div>
-        </section>
-
-        {/* Planos */}
-        <section id="planos" className="mx-auto max-w-compare px-5 py-16 md:px-8 md:py-20">
-          <h2 className="text-[28px] font-bold leading-tight md:text-[40px]">Planos e coberturas</h2>
-          <p className="mt-3 max-w-2xl text-base text-text-secondary">
-            Valores de exemplo para um veículo com FIPE de {formatBRL(FIPE_EXEMPLO)}. Na cotação, a
-            mensalidade é calculada sobre a FIPE real do seu veículo. {AVISO_SIMULACAO_ESTIMADA}
-          </p>
-
-          <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-            {/* Sem destaque de plano aqui: a recomendação só existe depois do
-                questionário de perfil, na cotação. */}
-            {PLANOS.map((plano) => {
-              return (
-                <article
-                  key={plano.id}
-                  className="flex flex-col rounded-card-lg border border-border-subtle bg-white p-6 shadow-card"
-                >
-                  <p className="text-xl font-bold">{plano.nome}</p>
-                  <p className="text-xs font-medium uppercase tracking-wider text-text-muted">
-                    {plano.subtitulo}
-                  </p>
-                  {precos[plano.id] !== null ? (
-                    <Preco valor={precos[plano.id]!} tamanho="sm" className="mt-4" />
-                  ) : null}
-                  <p className="mt-3 text-sm leading-relaxed text-text-secondary">
-                    {plano.descricao}
-                  </p>
-                  <ul className="mt-5 flex-1 space-y-2.5">
-                    {plano.destaques.map((item) => (
-                      <li key={item} className="flex gap-2 text-sm text-text-secondary">
-                        <CircleCheck
-                          size={16}
-                          strokeWidth={1.8}
-                          className="mt-0.5 shrink-0 text-primary"
-                          aria-hidden
-                        />
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              );
-            })}
-          </div>
-
-          <div className="mt-8">
-            <Aviso titulo="Adesão e participação são coisas diferentes">
-              A taxa de adesão é única, a partir de {formatBRL(taxaAdesaoMinima)}. A participação só é
-              paga quando houver um evento coberto e tem piso mínimo de{" "}
-              {formatBRL(participacaoMinima)}.
-            </Aviso>
-          </div>
-
-          <div className="mt-10 flex justify-center">
-            <Link href="/cotacao" className="btn-primary max-w-sm">
-              Fazer minha cotação
-            </Link>
-          </div>
-        </section>
-
-        {/* Dúvidas */}
-        <section id="duvidas" className="border-t border-border-subtle bg-bg-secondary">
-          <div className="mx-auto max-w-wizard px-5 py-16 md:py-20">
-            <h2 className="text-[28px] font-bold leading-tight md:text-[40px]">Dúvidas frequentes</h2>
-            <div className="mt-8 space-y-3">
-              {DUVIDAS.map((item) => (
-                <details key={item.pergunta} className="card group rounded-card-lg p-5">
-                  <summary className="cursor-pointer list-none text-base font-semibold marker:hidden">
-                    <span className="flex items-center justify-between gap-4">
-                      {item.pergunta}
-                      <span className="text-primary transition-transform group-open:rotate-45">+</span>
-                    </span>
-                  </summary>
-                  <p className="mt-3 text-sm leading-relaxed text-text-secondary">{item.resposta}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-wizard px-5 py-16 text-center">
-          <ShieldCheck size={28} strokeWidth={1.6} className="mx-auto text-primary" aria-hidden />
-          <h2 className="mt-4 text-[26px] font-bold leading-tight md:text-[34px]">
-            Faça sua cotação agora
-          </h2>
-          <p className="mt-3 text-base text-text-secondary">
-            Sem cadastro para ver o preço.
-          </p>
-          <div className="mt-8 flex justify-center">
-            <Link href="/cotacao" className="btn-primary max-w-sm">
-              Começar agora
-            </Link>
-          </div>
-        </section>
-      </main>
-
-      <Footer />
-    </div>
-  );
+        </div>
+      </section>
+      <section className="border-b border-border-subtle bg-white"><div className="mx-auto grid max-w-compare gap-5 px-5 py-7 sm:grid-cols-3 md:px-8">{beneficios.map(({icon:Icon,titulo,texto})=><div key={titulo} className="flex gap-4"><Icon size={28} className="shrink-0 text-primary"/><div><h3 className="font-bold">{titulo}</h3><p className="mt-1 text-sm leading-relaxed text-text-secondary">{texto}</p></div></div>)}</div></section>
+      <section id="como-funciona" className="mx-auto max-w-compare px-5 py-16 md:px-8 md:py-24">
+        <div className="max-w-2xl"><h2 className="text-3xl font-extrabold tracking-tight sm:text-5xl">Da consulta à proposta, sem complicação.</h2><p className="mt-3 text-text-secondary">Faça sua prévia no seu ritmo e confirme com um consultor.</p></div>
+        <div className="mt-8 grid gap-4 md:grid-cols-3">
+          {[["Identifique seu veículo","Consulte pela placa ou selecione a versão e o ano para encontrar a FIPE."],["Escolha suas prioridades","Informe como utiliza o veículo e quais proteções fazem mais sentido para você."],["Converse com a gente","Receba uma recomendação e envie seus dados e a prévia pelo WhatsApp."]].map(([titulo,desc],i)=><article key={titulo} className="rounded-[22px] border border-border-subtle bg-[#f8f8fa] p-7"><span className="mb-7 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-lg font-bold text-white">{i+1}</span><h3 className="text-xl font-bold">{titulo}</h3><p className="mt-3 text-sm leading-relaxed text-text-secondary">{desc}</p></article>)}
+        </div>
+      </section>
+      <section id="planos" className="bg-[#f5f5f7]"><div className="mx-auto grid max-w-compare gap-10 px-5 py-14 md:grid-cols-2 md:items-center md:px-8 md:py-20">
+        <div><h2 className="text-3xl font-extrabold sm:text-5xl">Proteção do seu jeito.</h2><p className="mt-5 max-w-md leading-relaxed text-text-secondary">Da assistência e proteção contra roubo à cobertura mais completa, conheça as possibilidades e descubra qual opção combina com sua rotina.</p><Link href="/cotacao?modo=manual" className="mt-7 inline-flex items-center gap-2 rounded-btn bg-primary px-6 py-4 font-semibold text-white hover:bg-primary-hover">Encontrar meu plano <ArrowRight size={18}/></Link></div>
+        <div className="grid gap-2 sm:grid-cols-2">{["Roubo e furto","Colisão e perda total","Guincho e assistência 24h","Proteção a terceiros","Carro reserva (planos de carro)","Proteção para vidros"].map(x=><div key={x} className="flex items-center gap-3 rounded-2xl bg-white p-4 text-sm font-semibold"><CheckCircle size={19} className="shrink-0 text-primary"/>{x}</div>)}<p className="sm:col-span-2 mt-2 text-xs text-text-secondary">Benefícios variam conforme plano, elegibilidade e condições confirmadas pelo consultor.</p></div>
+      </div></section>
+      <section id="duvidas" className="mx-auto max-w-compare px-5 py-16 md:px-8 md:py-20"><div className="grid gap-8 md:grid-cols-[0.7fr_1.3fr]"><div><h2 className="text-3xl font-extrabold sm:text-4xl">Dúvidas frequentes</h2><p className="mt-3 text-text-secondary">O que você precisa saber antes de simular.</p></div><div className="divide-y divide-border-subtle border-y border-border-subtle">{perguntas.map(([q,a])=><details key={q} className="group py-5"><summary className="cursor-pointer list-none font-semibold flex justify-between gap-4">{q}<span className="text-primary group-open:rotate-45 transition-transform">+</span></summary><p className="mt-3 text-sm leading-relaxed text-text-secondary">{a}</p></details>)}</div></div></section>
+      <section className="bg-[#111217] text-white"><div className="mx-auto flex max-w-compare flex-wrap items-center justify-between gap-6 px-5 py-12 md:px-8"><div><h2 className="text-3xl font-extrabold">Prefere falar com alguém?</h2><p className="mt-2 text-white/70">Estamos à disposição para ajudar você.</p></div><a href={contato} target="_blank" rel="noreferrer" className="inline-flex items-center gap-3 rounded-btn bg-[#12823d] px-6 py-4 font-semibold text-white"><MessageCircle size={20}/> Falar no WhatsApp</a></div></section>
+    </main>
+    <Footer/>
+    <a href={contato} target="_blank" rel="noreferrer" aria-label="Falar no WhatsApp" className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#12823d] text-white shadow-lg transition hover:scale-105"><MessageCircle size={27}/></a>
+  </div>;
 }

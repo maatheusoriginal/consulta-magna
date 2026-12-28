@@ -15,14 +15,14 @@ const config: Config = {
         "warn-border": "#F5CCCC",
         "text-primary": "#171717",
         "text-secondary": "#666666",
-        "text-muted": "#8A8A8A",
+        "text-muted": "#6B6B70",
         "border-subtle": "#E8E8E8",
         "border-input": "#DEDEDE",
-        whatsapp: "#25D366",
-        "whatsapp-hover": "#1EBE5A",
+        whatsapp: "#12823d",
+        "whatsapp-hover": "#106c33",
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "Inter", "Arial", "sans-serif"],
+        sans: ["Inter", "system-ui", "Arial", "sans-serif"],
       },
       borderRadius: {
         input: "12px",
