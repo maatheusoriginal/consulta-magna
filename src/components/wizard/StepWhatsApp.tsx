@@ -5,6 +5,7 @@ import { Check, MessageCircle, RotateCcw, ShieldCheck } from "lucide-react";
 import { AVISO_SIMULACAO_ESTIMADA } from "@/lib/config";
 import { formatBRL, formatPlaca } from "@/lib/format";
 import { temPrecificacao } from "@/lib/leads/types";
+import { trackMetaEvent } from "@/lib/meta-pixel";
 import { whatsAppService } from "@/lib/whatsapp";
 import { useWizard } from "@/lib/wizard";
 
@@ -114,10 +115,10 @@ export function StepWhatsApp() {
         ) : null}
       </article>
 
-      <a href={linkWhatsApp} target="_blank" rel="noopener noreferrer" className="btn-whatsapp">
+      <button type="button" onClick={() => { trackMetaEvent("WhatsAppClick"); window.open(linkWhatsApp, "_blank", "noopener,noreferrer"); }} className="btn-whatsapp">
         <MessageCircle size={18} strokeWidth={2} aria-hidden />
         Abrir conversa no WhatsApp
-      </a>
+      </button>
 
       <section>
         <h2 className="text-base font-semibold">Próximos passos</h2>
@@ -144,6 +145,7 @@ export function StepWhatsApp() {
           type="button"
           onClick={() => {
             reiniciar();
+            trackMetaEvent("StartQuote");
             window.scrollTo({ top: 0 });
           }}
           className="btn-ghost w-full"

@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
+import { MetaPixel } from "@/components/MetaPixel";
 
 
 import "./globals.css";
@@ -25,7 +27,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" >
-      <body className="min-h-dvh bg-bg-primary font-sans">{children}</body>
+      <body className="min-h-dvh bg-bg-primary font-sans">{children}<Suspense fallback={null}><MetaPixel /></Suspense></body>
     </html>
   );
 }

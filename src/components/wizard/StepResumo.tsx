@@ -1,6 +1,6 @@
 "use client";
 import { ArrowRight, Loader2, MessageCircle } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AVISO_SIMULACAO_ESTIMADA, URL_POLITICA_PRIVACIDADE } from "@/lib/config";
 import { formatBRL, formatPlaca, isPlacaValida, normalizePlaca } from "@/lib/format";
 import { UFS, inferirCambio } from "@/lib/localizacao";
@@ -9,6 +9,7 @@ import type { CotacaoSnapshot } from "@/lib/leads/types";
 import type { PrecificacaoDaCotacao } from "@/lib/cotacao";
 import { postJson } from "@/lib/client-api";
 import { useWizard } from "@/lib/wizard";
+import { trackMetaEvent } from "@/lib/meta-pixel";
 import { whatsAppService } from "@/lib/whatsapp";
 
 export function StepResumo() {
@@ -25,6 +26,8 @@ export function StepResumo() {
   const [erroEnvio,setErroEnvio]=useState("");
   const precificacao: PrecificacaoDaCotacao | null = preco && preco.status !== "UNAVAILABLE" && planoSelecionado && participacao && recomendado
     ? {status:preco.status,planoRecomendado:recomendado.plano.id,planoEscolhido:planoSelecionado.id,participacao,taxaAdesao:participacao.taxaAdesao,rastreador:preco.rastreador} : null;
+  const cotacaoCalculada = Boolean(veiculo && precificacao);
+  useEffect(() => { if (cotacaoCalculada) trackMetaEvent("QuoteCompleted"); }, [cotacaoCalculada]);
   if(!veiculo || (!precificacao && !semPrecificacao)) return null;
   const placaFinal=normalizePlaca(placaDigitada);
   const podeConcluir=nome.trim().length>=2 && cidade.trim().length>=2 && UFS.includes(uf) && isPlacaValida(placaFinal) && consentimento;
@@ -43,6 +46,9 @@ export function StepResumo() {
       const resposta=await postJson<{snapshot:CotacaoSnapshot}>("/api/pre-cotacao",solicitacao);
       concluir(lead, resposta.snapshot);
       irPara("whatsapp");
+      if (cotacaoCalculada) trackMetaEvent("QuoteCompleted");
+      trackMetaEvent("Lead");
+      trackMetaEvent("WhatsAppClick");
       window.location.assign(whatsAppService.montarLink(resposta.snapshot));
     } catch(e) { setErroEnvio(e instanceof Error?e.message:"Não foi possível confirmar a prévia. Tente novamente."); }
     finally { setEnviando(false); }

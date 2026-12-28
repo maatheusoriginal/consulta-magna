@@ -12,6 +12,9 @@ if (process.env.NODE_ENV === "production" && !process.env.LEAD_WEBHOOK_URL?.trim
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  async headers() {
+    return [{ source: "/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] }];
+  },
 };
 
 export default nextConfig;

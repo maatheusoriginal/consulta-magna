@@ -4,6 +4,7 @@ import { ArrowRight, CircleAlert, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { guardarPlacaInicial } from "@/lib/placa-inicial";
 import { isPlacaValida, normalizePlaca } from "@/lib/format";
 
 export function PlacaHeroForm() {
@@ -17,7 +18,8 @@ export function PlacaHeroForm() {
       setErro("Informe uma placa válida (ABC1234 ou ABC1D23).");
       return;
     }
-    router.push(`/cotacao?placa=${normalizePlaca(placa)}`);
+    guardarPlacaInicial(placa);
+    router.push("/cotacao");
   }
 
   return (
