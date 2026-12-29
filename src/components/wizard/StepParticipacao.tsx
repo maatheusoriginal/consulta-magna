@@ -3,6 +3,7 @@
 import { ArrowRight, Clock, Flame, ShieldCheck, Wallet } from "lucide-react";
 import { useEffect } from "react";
 
+import { Mutualismo } from "@/components/Mutualismo";
 import { Aviso } from "@/components/Aviso";
 import { SelectionCard } from "@/components/SelectionCard";
 import { VeiculoResumo } from "@/components/VeiculoResumo";
@@ -39,17 +40,17 @@ export function StepParticipacao() {
     <div className="animate-fade-in-up space-y-6 pb-28">
       <header>
         <h1 className="text-[28px] font-bold leading-tight md:text-[36px]">
-          Como prefere sua participação em caso de evento?
+          {participacoes.length === 1 ? "Sua coparticipação" : "Escolha a coparticipação"}
         </h1>
         <p className="mt-2 text-base leading-relaxed text-text-secondary">
-          A participação é o valor pago quando houver um evento coberto, conforme as condições
-          aplicáveis. Escolha o equilíbrio ideal para você.
+          Compare a mensalidade e a sua parte em caso de evento coberto. A mensalidade pode variar com o rateio.
         </p>
       </header>
 
       <VeiculoResumo veiculo={veiculo} />
-      {participacoes.length === 1 && <Aviso titulo="Uso de trabalho">Coparticipação estimada fixa de {formatPercentual(participacao.percentual ?? 0)} da FIPE, com mínimo de {formatBRL(PRICING_CONFIG.participacaoMinima)}. Confirme as condições com o consultor.</Aviso>}
+      {participacoes.length === 1 && <Aviso titulo="Uso profissional">Coparticipação estimada fixa de {formatPercentual(participacao.percentual ?? 0)} da FIPE, com mínimo de {formatBRL(PRICING_CONFIG.participacaoMinima)}. Confirme as condições com o consultor.</Aviso>}
 
+      <p className="text-sm text-text-secondary">Toque em uma opção para ver o resumo da cotação.</p>
       <div role="radiogroup" aria-label="Modalidade de participação" className="space-y-3">
         {participacoes.map((opcao) => {
           const selecionado = opcao.id === participacaoId;
@@ -59,7 +60,10 @@ export function StepParticipacao() {
             <SelectionCard
               key={opcao.id}
               selecionado={selecionado}
-              onSelect={() => setParticipacao(opcao.id)}
+              onSelect={() => {
+                setParticipacao(opcao.id);
+                irPara("resumo");
+              }}
               ariaLabel={`${opcao.nome}: mensalidade ${formatBRL(opcao.mensalidade)} por mês`}
             >
               {opcao.badge ? (
@@ -101,8 +105,8 @@ export function StepParticipacao() {
                   <dt className="text-xs font-medium text-text-secondary">
                     Mensalidade do {planoSelecionado.nome}
                   </dt>
-                  <dd className="mt-1 flex items-baseline gap-1">
-                    <span className="text-xl font-bold tracking-[-0.02em]">
+                  <dd className="mt-1 flex flex-wrap items-baseline gap-1">
+                    <span className="whitespace-nowrap text-xl font-bold tracking-[-0.02em]">
                       {formatBRL(opcao.mensalidade)}
                     </span>
                     <span className="text-xs text-text-secondary">/mês</span>
@@ -127,13 +131,12 @@ export function StepParticipacao() {
         })}
       </div>
 
-      <Aviso titulo="Condições claras e transparentes">
+      <Aviso titulo="Adesão e coparticipação">
         <p>
           <strong className="font-semibold text-text-primary">
             Adesão estimada: {formatBRL(participacao.taxaAdesao)}.
           </strong>{" "}
-          Valor único de filiação e ativação da proteção — não se confunde com a participação.
-          Segue a mensalidade escolhida nesta prévia, sujeita à confirmação.
+          Você paga a adesão uma única vez. O consultor confirma o valor e o início da proteção.
         </p>
         <p className="mt-2">
           <strong className="font-semibold text-text-primary">Participação:</strong> paga somente
@@ -143,8 +146,9 @@ export function StepParticipacao() {
         <p className="mt-2">{AVISO_SIMULACAO_ESTIMADA}</p>
       </Aviso>
 
+      <Mutualismo/>
       {/* Barra fixa com o total, conforme a tela 06 do wizard */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border-subtle bg-white/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur">
+      <div className="participation-bar fixed inset-x-0 bottom-0 z-20 border-t border-border-subtle bg-white/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur">
         <div className="mx-auto flex max-w-wizard items-center gap-4 px-5 py-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs text-text-secondary">
@@ -153,7 +157,7 @@ export function StepParticipacao() {
                 ? ` · ${formatPercentual(participacao.percentual)} FIPE`
                 : " · Participação zero"}
             </p>
-            <p className="flex items-baseline gap-1">
+            <p className="flex items-baseline gap-1 whitespace-nowrap">
               <span className="text-xl font-extrabold tracking-[-0.02em]">
                 {formatBRL(participacao.mensalidade)}
               </span>

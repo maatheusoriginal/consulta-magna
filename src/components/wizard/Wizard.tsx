@@ -3,10 +3,11 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { MetaPixel } from "@/components/MetaPixel";
 import { ProgressBar } from "@/components/ProgressBar";
 import { WizardHeader } from "@/components/WizardHeader";
 import { isPlacaValida, normalizePlaca } from "@/lib/format";
-import { consumirPlacaInicial } from "@/lib/placa-inicial";
+import { consumirEntradaInicial } from "@/lib/placa-inicial";
 import { syncMetaPage } from "@/lib/meta-pixel";
 import { TELAS, useWizard } from "@/lib/wizard";
 import { StepComparar } from "./StepComparar";
@@ -24,12 +25,13 @@ export function Wizard() {
 
   const [entrada, setEntrada] = useState<"manual" | "placa" | null>(null);
   const preparada = useRef(false);
+  const [consultaInicial, setConsultaInicial] = useState("");
   useEffect(() => {
     if (!hidratado || preparada.current) return;
     preparada.current = true;
     const url = new URL(window.location.href);
     const legado = normalizePlaca(url.searchParams.get("placa") ?? "");
-    const pendente = consumirPlacaInicial();
+    const { placa: pendente, novaEntrada } = consumirEntradaInicial();
     const placa = isPlacaValida(legado) ? legado : pendente;
     const modo = parametros.get("modo") === "manual" ? "manual" : "placa";
     if (url.searchParams.has("placa")) {
@@ -39,6 +41,10 @@ export function Wizard() {
     if (placa) {
       reiniciar();
       setPlaca(placa);
+      if (pendente && !legado && modo === "placa") setConsultaInicial(pendente);
+    } else if (modo === "manual" && novaEntrada) {
+      // Uma busca iniciada na página inicial limpa a anterior. Recarregar preserva a etapa.
+      reiniciar();
     }
     setEntrada(modo);
     syncMetaPage();
@@ -64,6 +70,10 @@ export function Wizard() {
     }
   }, [hidratado, tela, veiculo, perfilCompleto, semPrecificacao, snapshot, irPara, entrada]);
 
+  useEffect(() => {
+    if (tela !== "veiculo") setConsultaInicial("");
+  }, [tela]);
+
   const etapaAtual = TELAS.find((t) => t.id === tela)?.etapa ?? 0;
   const largura = tela === "comparar" ? "max-w-compare" : "max-w-wizard";
 
@@ -80,7 +90,7 @@ export function Wizard() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="wizard flex min-h-dvh flex-col" data-step={tela}>
       <WizardHeader largura={largura} />
 
       {tela !== "whatsapp" ? (
@@ -93,7 +103,7 @@ export function Wizard() {
 
       <main className={`mx-auto w-full flex-1 ${largura} px-5 py-8 md:py-10`}>
         {tela === "veiculo" ? (
-          <StepVeiculo modoInicial={entrada} />
+          <StepVeiculo modoInicial={entrada} placaInicial={consultaInicial} tipoInicial={parametros.get("veiculo")==="moto" ? "motos" : "carros"} />
         ) : null}
         {tela === "perfil" ? <StepPerfil /> : null}
         {tela === "plano" ? <StepPlano /> : null}
@@ -102,6 +112,7 @@ export function Wizard() {
         {tela === "resumo" ? <StepResumo /> : null}
         {tela === "whatsapp" ? <StepWhatsApp /> : null}
       </main>
+      <MetaPixel/>
     </div>
   );
 }

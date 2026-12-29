@@ -71,11 +71,5 @@
   }
 }
 
-html { scroll-behavior: smooth; }
-section[id] { scroll-margin-top: 90px; }
-.hero-photo { background-image: url('/hero-veiculo.webp'); background-size: cover; background-position: 65% 50%; opacity: .76; }
-.hero-shade { background: linear-gradient(90deg, #101116 0%, rgba(16,17,22,.88) 27%, rgba(16,17,22,.48) 67%,rgba(16,17,22,.25) 100%); }
-@media(max-width: 767px) {
-  .hero-photo { background-size: auto 440px; background-repeat: no-repeat; background-position: 66% top; }
-  .hero-shade { background: linear-gradient(180deg,rgba(16,17,22,.65) 0%,rgba(16,17,22,.82) 35%,#101116 57%); }
-}
+@media(prefers-reduced-motion:no-preference) { html { scroll-behavior:smooth; } }
+section[id] { scroll-margin-top: 75px; }

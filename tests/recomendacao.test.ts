@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { EstimatedPricingProvider } from "@/lib/pricing";
 import { recomendarPlano, type RespostasQuestionario } from "@/lib/recomendacao";
+import { adequarPerfil, perguntasDoVeiculo } from "@/lib/perfil";
 import { finalidadeNaoAlteraCotacao } from "@/lib/types";
 
 const BASE: RespostasQuestionario = {
@@ -160,23 +161,19 @@ describe("finalidade por categoria", () => {
     expect(finalidadeNaoAlteraCotacao("caminhoes")).toBe(false);
   });
 
-  it("a tela de perfil esconde a seção de finalidade quando ela é fixa", () => {
-    const fonte = readFileSync(
-      resolve(__dirname, "../src/components/wizard/StepPerfil.tsx"),
-      "utf8",
-    );
-
-    // A seção inteira fica atrás do gate `finalidadeFixa`.
-    expect(fonte).toContain("{finalidadeFixa ? null : (");
-    // E a validação não exige a resposta que não foi perguntada.
-    expect(fonte).toContain("!finalidadeFixa && !perfil.finalidade");
-    // Nenhuma menção a app de transporte fora dessa seção.
-    expect(fonte.match(/Aplicativo \/ Táxi/g) ?? []).toHaveLength(1);
+  it("pede uso e opcionais de carro só para as categorias aplicáveis", () => {
+    expect(perguntasDoVeiculo("motos")).toEqual(["prioridade", "viagens", "terceiros"]);
+    expect(perguntasDoVeiculo("carros")).toEqual(["finalidade", "prioridade", "viagens", "carroReserva", "terceiros", "vidros"]);
+    const fonte = readFileSync(resolve(__dirname, "../src/components/wizard/StepPerfil.tsx"), "utf8");
+    expect(fonte).toContain("perguntasDoVeiculo(veiculo?.tipo");
   });
 
-  it("o wizard fixa a finalidade em particular para moto", () => {
-    const fonte = readFileSync(resolve(__dirname, "../src/lib/wizard.tsx"), "utf8");
-    expect(fonte).toContain("finalidadeNaoAlteraCotacao(veiculo.tipo)");
-    expect(fonte).toContain('{ ...estado.perfil, finalidade: "particular" }');
+  it("ignora uso, reserva e vidros do carro ao cotar a moto", () => {
+    const antigo = { ...BASE, finalidade: "aplicativo", carroReserva: "muito-importante", vidros: "sim" } as const;
+    const moto = adequarPerfil("motos", antigo);
+    expect(moto).toEqual({ ...BASE, finalidade: "particular" });
+    expect(recomendarPlano(moto, ["bronze","prata"]).plano.id).toBe("bronze");
+    expect(adequarPerfil("carros", antigo)).toEqual(antigo);
+    expect(readFileSync(resolve(__dirname, "../src/lib/wizard.tsx"), "utf8")).toContain("adequarPerfil(veiculo.tipo, estado.perfil)");
   });
 });

@@ -2,7 +2,7 @@
 
 import {
   ArrowRight,
-  Bike,
+  Motorbike,
   Car,
   CircleAlert,
   CircleCheck,
@@ -10,13 +10,15 @@ import {
   PenLine,
   Search,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SelectionCard } from "@/components/SelectionCard";
 import { Select } from "@/components/Select";
 import { getJson } from "@/lib/client-api";
 import { formatBRL, formatPlaca, isPlacaValida, normalizePlaca, titleCase } from "@/lib/format";
 import type { FipeItem, FipeVeiculo, TipoVeiculo } from "@/lib/types";
+import { pricingProvider } from "@/lib/pricing";
+import { categoriaDoTipo } from "@/lib/types";
 import { useWizard } from "@/lib/wizard";
 
 interface RespostaPlaca {
@@ -37,14 +39,16 @@ const TIPOS: Array<{ id: TipoVeiculo; label: string }> = [
 /** Categorias oferecidas quando a placa não informou o tipo do veículo. */
 const TIPOS_PLACA = [
   { id: "carros" as const, label: "Carro", texto: "Automóvel de passeio", icone: Car },
-  { id: "motos" as const, label: "Moto", texto: "Motocicleta ou ciclomotor", icone: Bike },
+  { id: "motos" as const, label: "Moto", texto: "Motocicleta ou ciclomotor", icone: Motorbike },
 ];
 
 export function StepVeiculo({
   placaInicial = "",
   modoInicial = "placa",
+  tipoInicial = "carros",
 }: {
   placaInicial?: string;
+  tipoInicial?: TipoVeiculo;
   modoInicial?: "placa" | "manual";
 }) {
   const { veiculo, placa: placaSalva, semPrecificacao, setVeiculo, setPlaca, irPara } = useWizard();
@@ -55,7 +59,7 @@ export function StepVeiculo({
   const [aviso, setAviso] = useState<string | null>(null);
   const [consultando, setConsultando] = useState(false);
 
-  const [tipo, setTipo] = useState<TipoVeiculo>("carros");
+  const [tipo, setTipo] = useState<TipoVeiculo>(tipoInicial);
   const [marcas, setMarcas] = useState<FipeItem[]>([]);
   const [modelos, setModelos] = useState<FipeItem[]>([]);
   const [anos, setAnos] = useState<FipeItem[]>([]);
@@ -155,7 +159,7 @@ export function StepVeiculo({
     if (codigo) await buscarPreco(tipo, marca, modelo, codigo);
   }
 
-  async function buscarPorPlaca(tipoInformado?: TipoVeiculo) {
+  const buscarPorPlaca = useCallback(async (tipoInformado?: TipoVeiculo) => {
     if (consultando) return;
     setErro(null);
     setAviso(null);
@@ -202,7 +206,14 @@ export function StepVeiculo({
     } finally {
       setConsultando(false);
     }
-  }
+  }, [consultando, placa]);
+
+  const jaConsultou = useRef(false);
+  useEffect(() => {
+    if (jaConsultou.current || !placaInicial || modo !== "placa" || veiculo) return;
+    jaConsultou.current = true;
+    void buscarPorPlaca();
+  }, [placaInicial, modo, veiculo, buscarPorPlaca]);
 
   async function consultarPlaca(evento: React.FormEvent) {
     evento.preventDefault();
@@ -215,6 +226,14 @@ export function StepVeiculo({
     // A placa fica guardada no wizard desde já e acompanha toda a cotação.
     setPlaca(placa);
     await buscarPorPlaca();
+  }
+
+  if (consultando && modo === "placa") {
+    return <div className="plate-search" role="status" aria-live="polite">
+      <div className="plate scanning"><span>BRASIL</span><b>{placa}</b></div>
+      <h1>Consultando sua placa…</h1>
+      <p>Buscando versões compatíveis na tabela FIPE.</p>
+    </div>;
   }
 
   // -------------------------------------------- categoria não informada pela placa
@@ -300,7 +319,11 @@ export function StepVeiculo({
             <SelectionCard
               key={`${candidato.modeloCodigo}-${candidato.anoCodigo}`}
               selecionado={false}
-              onSelect={() => setVeiculo(candidato)}
+              onSelect={() => {
+                setVeiculo({...candidato, placa});
+                const ids = pricingProvider.getAvailablePlanIds(categoriaDoTipo(candidato.tipo), candidato);
+                irPara(ids.length ? "perfil" : "plano");
+              }}
               ariaLabel={`${candidato.marca} ${candidato.modelo}, ${candidato.anoModelo}, FIPE ${formatBRL(candidato.valor)}`}
             >
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">
@@ -503,7 +526,7 @@ export function StepVeiculo({
                   role="radio"
                   aria-checked={tipo === item.id}
                   onClick={() => setTipo(item.id)}
-                  className={`flex-1 rounded-btn border px-4 py-3 text-sm transition-all duration-200 ${
+                  className={`flex-1 rounded-btn border px-1 py-3 text-sm transition-all duration-200 ${
                     tipo === item.id
                       ? "border-primary bg-red-subtle font-semibold text-primary"
                       : "border-border-subtle bg-white font-medium text-text-secondary hover:bg-bg-secondary"

@@ -36,17 +36,14 @@ export function MetaPixel() {
   if (!ready) return null;
 
   return open ? (
-    <aside aria-label="Preferências de cookies" className="fixed bottom-3 left-3 right-3 z-[60] mx-auto max-w-lg rounded-card-xl border border-border-subtle bg-white p-4 shadow-lg md:bottom-5 md:left-5 md:right-auto md:mx-0">
-      <h2 className="text-base font-bold">Sua privacidade</h2>
-      <p className="mt-2 text-sm text-text-secondary">Com sua autorização, usamos o Pixel da Meta para medir acessos e resultados de anúncios. A Meta recebe eventos de navegação e identificadores do navegador. Não incluímos seus dados de cotação nesses eventos. Recusar não impede a simulação.</p>
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => choose("declined")} className="rounded-btn border border-border-input px-3 py-2.5 text-sm font-semibold text-text-primary hover:bg-bg-secondary">Recusar opcionais</button>
-        <button type="button" onClick={() => choose("accepted")} className="rounded-btn border border-border-input px-3 py-2.5 text-sm font-semibold text-text-primary hover:bg-bg-secondary">Aceitar opcionais</button>
+    <aside aria-label="Preferências de cookies" className="cookie-line">
+      <div className="bound">
+        <p><strong>Cookies opcionais.</strong> Com sua permissão, o Pixel da Meta recebe eventos de navegação e identificadores do navegador para medir anúncios. Recusar não impede a simulação.</p>
+        <div>
+          <button type="button" onClick={() => choose("declined")}>Recusar</button>
+          <button type="button" onClick={() => choose("accepted")}>Aceitar</button>
+        </div>
       </div>
     </aside>
-  ) : (
-    <button type="button" onClick={() => setOpen(true)} className={`fixed left-3 z-40 rounded-full border border-border-subtle bg-white px-3 py-1.5 text-xs font-semibold text-text-secondary shadow-sm ${pathname === "/cotacao" ? "bottom-24" : "bottom-5"}`}>
-      Cookies
-    </button>
-  );
+  ) : <button type="button" onClick={()=>setOpen(true)} className="cookie-edit">Preferências de cookies</button>;
 }

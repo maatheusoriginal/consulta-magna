@@ -1,13 +1,14 @@
 "use client";
 
-import { ArrowRight, Lightbulb, SlidersHorizontal, Star } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, SlidersHorizontal, Star } from "lucide-react";
 import { useEffect } from "react";
 
 import { Aviso } from "@/components/Aviso";
-import { ListaCoberturas } from "@/components/ListaCoberturas";
-import { Preco } from "@/components/Preco";
+import { Mutualismo } from "@/components/Mutualismo";
+import { diferencaMensal, mudancasDeCobertura } from "@/lib/comparacao";
 import { VeiculoResumo } from "@/components/VeiculoResumo";
 import { AVISO_SIMULACAO_ESTIMADA } from "@/lib/config";
+import type { PlanoId } from "@/lib/types";
 import { formatBRL, formatPercentual } from "@/lib/format";
 import { trackMetaEvent } from "@/lib/meta-pixel";
 import { useWizard } from "@/lib/wizard";
@@ -55,130 +56,66 @@ export function StepPlano() {
   if (!recomendado || !planoSelecionado) return null;
 
   const participacaoPadrao = preco.participacoes.find((p) => p.id === "padrao");
-  const outros = planosOfertados.filter((p) => p.id !== planoSelecionado.id);
-  const ehRecomendado = planoSelecionado.id === recomendado.plano.id;
+  const base = recomendado.plano;
+  const valorBase = precosPorPlano[base.id];
+  const outros = planosOfertados.filter(p=>p.id!==base.id);
+  const comparaveis = [base, ...outros.filter(p=>(precosPorPlano[p.id] ?? 0) > (valorBase ?? 0)), ...outros.filter(p=>(precosPorPlano[p.id] ?? 0) <= (valorBase ?? 0)).reverse()];
 
-  return (
-    <div className="animate-fade-in-up space-y-6">
-      <header>
-        <h1 className="text-[28px] font-bold leading-tight md:text-[36px]">
-          Seu plano ideal está pronto
-        </h1>
-        <p className="mt-2 text-base text-text-secondary">
-          Com base no seu {veiculo.marca} {veiculo.modelo.split(" ")[0]} {veiculo.anoModelo} (FIPE{" "}
-          {formatBRL(veiculo.valor)}) e no perfil informado.
-        </p>
-      </header>
+  function escolher(id: PlanoId) {
+    setPlano(id);
+    irPara("participacao");
+  }
 
-      <VeiculoResumo veiculo={veiculo} />
-
-      <article className="rounded-card-xl border-2 border-primary bg-white p-6 shadow-card-primary">
-        {ehRecomendado ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-white">
-            <Star size={12} strokeWidth={2.5} aria-hidden />
-            Recomendado para você
-          </span>
-        ) : (
-          <span className="inline-flex items-center rounded-full bg-bg-secondary px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-text-secondary">
-            Plano escolhido por você
-          </span>
-        )}
-
-        <h2 className="mt-4 text-2xl font-bold">Plano {planoSelecionado.nome}</h2>
-        <Preco valor={preco.mensalidadeBase} tamanho="lg" className="mt-2" />
-        <p className="mt-2 text-xs text-text-muted">
-          {participacaoPadrao?.percentual != null
-            ? `Valor na participação padrão (${formatPercentual(participacaoPadrao.percentual)} da FIPE).`
-            : "Valor na participação padrão."}{" "}
-          Você escolhe a participação na próxima tela.
-        </p>
-        <p className="mt-1 text-xs text-text-muted">{AVISO_SIMULACAO_ESTIMADA}</p>
-
-        {preco.rastreador && <p className="mt-3 text-sm text-text-secondary">Rastreador incluso na estimativa. Instalação: {formatBRL(preco.rastreador.instalacao)} (a confirmar).</p>}
-        <div className="mt-6">
-          <ListaCoberturas itens={planoSelecionado.destaques} />
-        </div>
-      </article>
-
-      {ehRecomendado ? (
-        <section className="rounded-card-lg border border-border-subtle bg-bg-secondary p-5">
-          <div className="flex items-center gap-2">
-            <Lightbulb size={18} strokeWidth={1.8} className="text-primary" aria-hidden />
-            <h3 className="text-base font-semibold">Por que indicamos este plano?</h3>
-          </div>
-          {recomendado.limitadoPelaCategoria ? (
-            <p className="mt-3 text-sm text-text-secondary">
-              Para este tipo de veículo os planos Ouro e Premium não são oferecidos.
-            </p>
-          ) : null}
-          <ol className="mt-4 space-y-3">
-            {recomendado.justificativas.map((motivo, indice) => (
-              <li key={motivo} className="flex gap-3 text-sm text-text-secondary">
-                <span className="font-bold text-primary">{indice + 1}.</span>
-                {motivo}
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
-
-      <div className="space-y-3">
-        <button
-          type="button"
-          onClick={() => {
-            setPlano(planoSelecionado.id);
-            irPara("participacao");
-          }}
-          className="btn-primary"
-        >
-          <span className="truncate">
-            Escolher plano {planoSelecionado.nome} · {formatBRL(preco.mensalidadeBase)}/mês
-          </span>
-          <ArrowRight size={18} strokeWidth={2} aria-hidden />
-        </button>
-
-        {planosOfertados.length > 1 ? (
-          <button type="button" onClick={() => irPara("comparar")} className="btn-secondary">
-            <SlidersHorizontal size={16} strokeWidth={1.8} aria-hidden />
-            Comparar os {planosOfertados.length} planos
-          </button>
-        ) : null}
+  return <div className="plan-stage animate-fade-in-up">
+    <header>
+      <h1>Qual plano combina com você?</h1>
+      <p>{veiculo.marca} {veiculo.modelo} · {veiculo.anoModelo}</p>
+    </header>
+    <div className="picked-plan">
+      <span className="recommend"><Star size={14} fill="currentColor" aria-hidden/> Recomendado pra você</span>
+      <div className="picked-main"><strong>{base.nome}</strong><span>{valorBase != null ? formatBRL(valorBase) : "Sob consulta"}<small> /mês</small></span></div>
+      <small className="rate-note">Estimativa sujeita ao rateio do grupo.</small>
+      <p>{recomendado.justificativas[0]} {recomendado.limitadoPelaCategoria && base.nome + " é a opção mais completa disponível para este veículo."}</p>
+      <div className="key-benefits">
+        {base.destaques.filter(s=> !s.startsWith("Todas as coberturas")).map(item=>
+          <span key={item}><CheckCircle2 aria-hidden size={14}/>{item}</span>)}
       </div>
-
-      {outros.length === 0 ? null : (
-      <details>
-        <summary className="mb-3 cursor-pointer text-sm font-semibold text-text-secondary">Ver outras opções de plano</summary>
-        <ul className="space-y-2">
-          {outros.map((plano) => (
-            <li key={plano.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  setPlano(plano.id);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                className="flex w-full items-center justify-between gap-4 rounded-card border border-border-subtle bg-white p-4 text-left transition-colors hover:bg-bg-secondary"
-              >
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold">{plano.nome}</span>
-                  <span className="mt-0.5 block truncate text-xs text-text-secondary">
-                    {plano.descricao}
-                  </span>
-                </span>
-                <span className="shrink-0 text-right">
-                  <span className="block text-base font-bold">
-                    {precosPorPlano[plano.id] !== null
-                      ? formatBRL(precosPorPlano[plano.id]!)
-                      : "—"}
-                  </span>
-                  <span className="block text-xs text-text-secondary">/mês</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </details>
-      )}
     </div>
-  );
+    <section className="compare-now">
+      <h2>Compare as mensalidades</h2>
+      <p>Estimativas com participação padrão{participacaoPadrao?.percentual != null ? " (" + formatPercentual(participacaoPadrao.percentual) + " da FIPE)" : ""}. Diferenças em relação ao {base.nome}. Toque no plano para escolher a coparticipação.</p>
+      <div className="offer-list" role="group" aria-label="Escolha o plano">
+        {comparaveis.map(plano=>{
+          const selecionado = plano.id === planoSelecionado.id;
+          const ref = plano.id === base.id;
+          const valor = precosPorPlano[plano.id];
+          return <button type="button" key={plano.id} aria-pressed={selecionado} disabled={valor==null} onClick={()=>escolher(plano.id)}>
+            {selecionado ? <CheckCircle2 aria-hidden size={20}/> : <Circle aria-hidden size={20}/>}
+            <span className="offer-label">
+              <span className="offer-line">
+                <strong>{plano.nome}</strong>
+                <b>{valor!=null ? formatBRL(valor) : "Sob consulta"}{valor!=null && <small> /mês</small>}</b>
+              </span>
+              <span className="offer-diff">{ref ? "Recomendado" : diferencaMensal(valor,valorBase)}</span>
+              {!ref && <span className="changes">{mudancasDeCobertura(plano,base,veiculo.tipo).join(" · ")}</span>}
+            </span>
+          </button>;
+        })}
+      </div>
+      {outros.length>0 && <button className="btn-ghost w-full mt-2" type="button" onClick={()=>irPara("comparar")}>
+        <SlidersHorizontal size={16}/> Ver todas as coberturas e carências
+      </button>}
+    </section>
+    {preco.rastreador && <p>Rastreador incluso na estimativa. Instalação de {formatBRL(preco.rastreador.instalacao)} a confirmar.</p>}
+    <p>{AVISO_SIMULACAO_ESTIMADA} Na próxima etapa, confira a coparticipação.</p>
+    <Mutualismo/>
+    <div className="offer-bar">
+      <div>
+        <span aria-live="polite"><small>{planoSelecionado.nome} · Estimativa</small><b>{formatBRL(preco.mensalidadeBase)}<small> /mês</small></b></span>
+        <button className="btn-primary" type="button" onClick={()=>escolher(planoSelecionado.id)}>
+          Continuar <ArrowRight size={18} aria-hidden/>
+        </button>
+      </div>
+    </div>
+  </div>;
 }

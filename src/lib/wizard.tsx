@@ -11,6 +11,7 @@ import {
 } from "react";
 
 
+import { adequarPerfil } from "./perfil";
 import type { CotacaoSnapshot } from "./leads/types";
 import { getPlano, planosDisponiveis } from "./planos";
 import { pricingProvider } from "./pricing";
@@ -49,6 +50,7 @@ export type TelaId = (typeof TELAS)[number]["id"];
 
 interface EstadoWizard {
   tela: TelaId;
+  pergunta: number;
   /**
    * Placa informada pelo cliente, normalizada. Vive fora de `veiculo` de
    * propósito: ela precisa sobreviver a trocas de veículo, de versão, de plano
@@ -65,6 +67,7 @@ interface EstadoWizard {
 
 const ESTADO_INICIAL: EstadoWizard = {
   tela: "veiculo",
+  pergunta: 0,
   placa: "",
   veiculo: null,
   perfil: {},
@@ -118,7 +121,7 @@ interface ContextoWizard extends EstadoWizard {
   voltar: () => void;
   setVeiculo: (veiculo: FipeVeiculo | null) => void;
   setPlaca: (placa: string) => void;
-  setPerfil: (parcial: Partial<PerfilRespostas>) => void;
+  responder: (parcial: Partial<PerfilRespostas>, terminar: boolean) => void;
   setPlano: (id: PlanoId) => void;
   setParticipacao: (id: ParticipacaoId) => void;
   concluir: (lead: Lead, snapshot: CotacaoSnapshot) => void;
@@ -152,12 +155,19 @@ export function WizardProvider({ children }: { children: ReactNode }) {
   }, [estado, hidratado]);
 
   const irPara = useCallback((tela: TelaId) => {
-    setEstado((atual) => ({ ...atual, tela }));
-    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+    setEstado((atual) => ({ ...atual, tela, pergunta: tela === "perfil" ? 0 : atual.pergunta }));
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
 
   const voltar = useCallback(() => {
     setEstado((atual) => {
+      if (atual.tela === "perfil" && atual.pergunta > 0) {
+        return { ...atual, pergunta: atual.pergunta - 1 };
+      }
+      if (atual.veiculo && !pricingProvider.getAvailablePlanIds(categoriaDoTipo(atual.veiculo.tipo), atual.veiculo).length) {
+        if (atual.tela === "resumo") return { ...atual, tela: "plano" };
+        if (atual.tela === "plano") return { ...atual, tela: "veiculo" };
+      }
       const indice = TELAS.findIndex((t) => t.id === atual.tela);
       // "Comparar" e "Participação" são ramificações da tela de plano.
       if (atual.tela === "comparar" || atual.tela === "participacao") {
@@ -165,12 +175,12 @@ export function WizardProvider({ children }: { children: ReactNode }) {
       }
       return { ...atual, tela: TELAS[Math.max(0, indice - 1)].id };
     });
-    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
 
   const setVeiculo = useCallback((veiculo: FipeVeiculo | null) => {
     setEstado((atual) => ({
-      ...atual,
+      ...ESTADO_INICIAL,
       veiculo,
       // Uma placa já informada nunca se perde ao trocar de veículo ou versão.
       placa: atual.placa || normalizePlaca(veiculo?.placa ?? ""),
@@ -181,12 +191,25 @@ export function WizardProvider({ children }: { children: ReactNode }) {
     setEstado((atual) => ({ ...atual, placa: normalizePlaca(placa) }));
   }, []);
 
-  const setPerfil = useCallback((parcial: Partial<PerfilRespostas>) => {
-    setEstado((atual) => ({ ...atual, perfil: { ...atual.perfil, ...parcial } }));
+  const responder = useCallback((parcial: Partial<PerfilRespostas>, terminar: boolean) => {
+    setEstado((atual) => {
+      if (!atual.veiculo || atual.tela !== "perfil") return atual;
+      return {
+        ...atual,
+        perfil: adequarPerfil(atual.veiculo.tipo, { ...atual.perfil, ...parcial }),
+        tela: terminar ? "plano" : "perfil",
+        pergunta: terminar ? atual.pergunta : atual.pergunta + 1,
+        planoId: null, participacaoId: "padrao", snapshot: null,
+      };
+    });
   }, []);
 
   const setPlano = useCallback((planoId: PlanoId) => {
-    setEstado((atual) => ({ ...atual, planoId }));
+    setEstado((atual) => ({
+      ...atual, planoId,
+      participacaoId: atual.planoId === planoId ? atual.participacaoId : "padrao",
+      snapshot: null,
+    }));
   }, []);
 
   const setParticipacao = useCallback((participacaoId: ParticipacaoId) => {
@@ -215,9 +238,7 @@ export function WizardProvider({ children }: { children: ReactNode }) {
     const finalidadeFixa = veiculo ? finalidadeNaoAlteraCotacao(veiculo.tipo) : false;
     // `particular` aqui é só a faixa de precificação padrão; o snapshot
     // registra `usoDeclarado: null` porque o cliente não declarou nada.
-    const perfil: Partial<PerfilRespostas> = finalidadeFixa
-      ? { ...estado.perfil, finalidade: "particular" }
-      : estado.perfil;
+    const perfil = veiculo ? adequarPerfil(veiculo.tipo, estado.perfil) : estado.perfil;
     const completo = perfilCompleto(perfil);
 
     const idsOfertados = categoria ? pricingProvider.getAvailablePlanIds(categoria, veiculo ?? undefined) : [];
@@ -293,7 +314,7 @@ export function WizardProvider({ children }: { children: ReactNode }) {
       voltar,
       setVeiculo,
       setPlaca,
-      setPerfil,
+      responder,
       setPlano,
       setParticipacao,
       concluir,
@@ -306,7 +327,7 @@ export function WizardProvider({ children }: { children: ReactNode }) {
     voltar,
     setVeiculo,
     setPlaca,
-    setPerfil,
+    responder,
     setPlano,
     setParticipacao,
     concluir,

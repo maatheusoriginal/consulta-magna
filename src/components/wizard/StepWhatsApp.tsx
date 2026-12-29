@@ -2,6 +2,7 @@
 
 import { Check, MessageCircle, RotateCcw, ShieldCheck } from "lucide-react";
 
+import { Mutualismo } from "@/components/Mutualismo";
 import { AVISO_SIMULACAO_ESTIMADA } from "@/lib/config";
 import { formatBRL, formatPlaca } from "@/lib/format";
 import { temPrecificacao } from "@/lib/leads/types";
@@ -120,6 +121,7 @@ export function StepWhatsApp() {
         Abrir conversa no WhatsApp
       </button>
 
+      <Mutualismo/>
       <section>
         <h2 className="text-base font-semibold">Próximos passos</h2>
         <ol className="mt-4 space-y-4">

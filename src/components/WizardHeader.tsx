@@ -19,7 +19,7 @@ export function WizardHeader({
 
   return (
     <header className="sticky top-0 z-30 border-b border-border-subtle bg-white/95 backdrop-blur">
-      <div className={`mx-auto flex h-16 ${largura} items-center justify-between gap-3 px-5 md:h-[72px]`}>
+      <div className={`mx-auto flex h-16 ${largura} items-center justify-between gap-3 px-5 md:h-[72px] ${!naPrimeiraTela && podeVoltar ? "with-back" : ""}`}>
         {podeVoltar && !naPrimeiraTela ? (
           <button
             type="button"

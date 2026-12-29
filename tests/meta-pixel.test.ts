@@ -111,11 +111,34 @@ describe("Meta Pixel com consentimento", () => {
 });
 
 describe("transferência local da placa", () => {
+  it("distingue uma nova busca manual de uma recarga sem apagar a seleção", async () => {
+    const transfer = await import("@/lib/placa-inicial");
+    transfer.guardarPlacaInicial("");
+    expect(transfer.consumirEntradaInicial()).toEqual({ placa: "", novaEntrada: true });
+    expect(transfer.consumirEntradaInicial()).toEqual({ placa: "", novaEntrada: false });
+  });
+
   it("consome placa válida uma única vez sem usar URL", async () => {
     const transfer = await import("@/lib/placa-inicial");
     transfer.guardarPlacaInicial("ABC-1D23");
-    expect(transfer.consumirPlacaInicial()).toBe("ABC1D23");
-    expect(transfer.consumirPlacaInicial()).toBe("");
+    expect(transfer.consumirEntradaInicial()).toEqual({ placa: "ABC1D23", novaEntrada: true });
+    expect(transfer.consumirEntradaInicial()).toEqual({ placa: "", novaEntrada: false });
+    expect(url.search).toBe("");
+  });
+});
+
+describe("links de campanha por veículo", () => {
+  it("mantém a categoria da moto e o destino de vistoria sem dados pessoais", async () => {
+    url = new URL("https://www.vempramagna.com.br/?tipo=moto&nome=Teste#vistoria");
+    const pixel = await import("@/lib/meta-pixel");
+    pixel.setMarketingConsent("accepted");
+    expect(url.search + url.hash).toBe("?veiculo=moto#vistoria");
+    expect(queue().filter(event => event[1] === "PageView")).toHaveLength(1);
+  });
+  it("ignora tipos de veículo fora da lista permitida", async () => {
+    url = new URL("https://www.vempramagna.com.br/?veiculo=desconhecido");
+    const pixel = await import("@/lib/meta-pixel");
+    pixel.setMarketingConsent("accepted");
     expect(url.search).toBe("");
   });
 });

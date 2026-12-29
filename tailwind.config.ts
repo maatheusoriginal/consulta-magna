@@ -22,7 +22,7 @@ const config: Config = {
         "whatsapp-hover": "#106c33",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "Arial", "sans-serif"],
+        sans: ["Manrope Variable", "system-ui", "Arial", "sans-serif"],
       },
       borderRadius: {
         input: "12px",

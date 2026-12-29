@@ -1,4 +1,5 @@
 import "server-only";
+import { adequarPerfil } from "./perfil";
 
 import { VERSAO_CONSENTIMENTO, VERSAO_CONSENTIMENTO_PREVIA } from "./config";
 import { UFS, inferirCambio } from "./localizacao";
@@ -225,8 +226,8 @@ export async function reconstruirCotacao(bruto: unknown, previa = false): Promis
   const veiculo = validarVeiculo(corpo.veiculo);
   if (typeof veiculo === "string") return falha(veiculo);
 
-  const perfil = validarPerfil(corpo.perfil);
-  if (typeof perfil === "string") return falha(perfil);
+  const respostasValidadas = validarPerfil(corpo.perfil);
+  if (typeof respostasValidadas === "string") return falha(respostasValidadas);
 
   const planoEscolhido = corpo.planoEscolhido == null ? null : texto(corpo.planoEscolhido);
   const participacaoId = corpo.participacaoId == null ? null : texto(corpo.participacaoId);
@@ -235,6 +236,7 @@ export async function reconstruirCotacao(bruto: unknown, previa = false): Promis
   const revalidado = await revalidarNaFipe(veiculo);
   if ("ok" in revalidado) return revalidado;
 
+  const perfil = respostasValidadas ? adequarPerfil(revalidado.tipo, respostasValidadas) : null;
   const identidade = {
     simulationId: gerarSimulationId(),
     codigo: gerarCodigoSimulacao(),

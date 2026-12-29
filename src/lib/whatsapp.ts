@@ -41,13 +41,13 @@ export class WhatsAppService {
         if(cotacao.tipoVeiculo === "carros" && p.carroReserva !== "nao-preciso") linhas.push("Tenho interesse em carro reserva.");
         if(p.viagens === "frequencia") linhas.push("Viajo com frequência.");
         if(p.terceiros === "alta") linhas.push("Quero maior proteção para terceiros.");
-        if(p.vidros === "sim") linhas.push("Tenho interesse em proteção de vidros.");
+        if(cotacao.tipoVeiculo === "carros" && p.vidros === "sim") linhas.push("Tenho interesse em proteção de vidros.");
       }
       if (temPrecificacao(cotacao)) {
         linhas.push("", "*PRÉVIA DA COTAÇÃO*", `Plano: ${cotacao.planoEscolhido.toUpperCase()}`, `Mensalidade estimada: ${formatBRL(cotacao.mensalidade)}/mês`, `Coparticipação estimada: ${cotacao.percentualParticipacao===null?"zero no primeiro evento":formatPercentual(cotacao.percentualParticipacao)+" — "+formatBRL(cotacao.valorParticipacao)}`, `Adesão estimada: ${formatBRL(cotacao.adesao)}`);
         if(cotacao.rastreador) linhas.push(`Rastreador incluso: ${formatBRL(cotacao.rastreador.mensalidade)}/mês; instalação estimada: ${formatBRL(cotacao.rastreador.instalacao)}`);
       } else linhas.push("", "Gostaria de uma análise personalizada para este veículo.");
-      linhas.push("", "Entendo que é apenas uma prévia e os valores e condições podem mudar após análise.", "Podemos confirmar a proposta?");
+      linhas.push("", "Cotação " + cotacao.codigo, "Entendo que é apenas uma prévia e os valores e condições podem mudar após análise.", "Podemos confirmar a proposta?");
       return linhas.join("\n");
     }
 

@@ -3,10 +3,12 @@
 import { ArrowRight, Check, Minus, Star } from "lucide-react";
 import { useState } from "react";
 
+import { Mutualismo } from "@/components/Mutualismo";
 import { Preco } from "@/components/Preco";
 import { VeiculoResumo } from "@/components/VeiculoResumo";
 import { AVISO_SIMULACAO_ESTIMADA } from "@/lib/config";
 import { formatBRL } from "@/lib/format";
+import { itemDeCarro } from "@/lib/perfil";
 import { ITENS_COMPARACAO } from "@/lib/planos";
 import type { CoberturaItem, PlanoId } from "@/lib/types";
 import { useWizard } from "@/lib/wizard";
@@ -45,8 +47,10 @@ export function StepComparar() {
 
   if (!veiculo || !planoSelecionado || planosOfertados.length === 0) return null;
 
+  const itens = ITENS_COMPARACAO.filter((item) => veiculo.tipo !== "motos" || !itemDeCarro(item));
   const idRecomendado = recomendado?.plano.id;
   const planoAba = planosOfertados.find((p) => p.id === aba) ?? planosOfertados[0];
+  const valorAba = precosPorPlano[planoAba.id];
 
   function escolher(id: PlanoId) {
     setPlano(id);
@@ -54,46 +58,46 @@ export function StepComparar() {
   }
 
   return (
-    <div className="animate-fade-in-up space-y-6">
+    <div className="compare-stage animate-fade-in-up space-y-6">
       <header>
         <h1 className="text-[28px] font-bold leading-tight md:text-[36px]">
-          Compare e escolha o seu plano
+          Compare os planos
         </h1>
         <p className="mt-2 text-base text-text-secondary">
-          Transparência total em cada item coberto. {AVISO_SIMULACAO_ESTIMADA}
+          A mensalidade é uma estimativa e pode variar com o rateio do grupo.
         </p>
       </header>
 
       <VeiculoResumo veiculo={veiculo} />
 
       {/* Mobile: abas + card único (DESIGN.md §19) */}
-      <div className="lg:hidden">
+      <div className="compare-mobile lg:hidden">
         <div
-          role="tablist"
+          role="group"
           aria-label="Planos"
-          className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2"
+          className="plan-tabs"
         >
           {planosOfertados.map((plano) => (
             <button
               key={plano.id}
-              role="tab"
               type="button"
-              aria-selected={aba === plano.id}
+              aria-pressed={planoAba.id === plano.id}
+              aria-controls="detalhe-plano"
               onClick={() => setAba(plano.id)}
-              className={`shrink-0 rounded-btn border px-4 py-2.5 text-sm transition-all duration-200 ${
-                aba === plano.id
+              className={`rounded-btn border px-2 py-2.5 text-sm transition-all duration-200 ${
+                planoAba.id === plano.id
                   ? "border-primary bg-red-subtle font-semibold text-primary"
                   : "border-border-subtle bg-white font-medium text-text-secondary"
               }`}
             >
               {plano.nome}
-              {plano.id === idRecomendado ? " ★" : ""}
+              {plano.id === idRecomendado && <><Star size={12} fill="currentColor" aria-hidden/><span className="sr-only"> recomendado</span></>}
             </button>
           ))}
         </div>
 
-        <article
-          className={`mt-4 rounded-card-xl border bg-white p-6 ${
+        <article id="detalhe-plano" aria-label={planoAba.nome}
+          className={`mt-2 rounded-card-xl border bg-white p-4 sm:p-6 ${
             planoAba.id === idRecomendado
               ? "border-2 border-primary shadow-card-primary"
               : "border-border-subtle shadow-card"
@@ -106,45 +110,44 @@ export function StepComparar() {
             </span>
           ) : null}
 
-          <h2 className="mt-3 text-xl font-bold">{planoAba.nome}</h2>
+          <h2 aria-live="polite" className="text-xl font-bold">{planoAba.nome}</h2>
           <p className="text-xs font-medium uppercase tracking-wider text-text-muted">
             {planoAba.subtitulo}
           </p>
-          {precosPorPlano[planoAba.id] !== null ? (
-            <Preco valor={precosPorPlano[planoAba.id]!} tamanho="md" className="mt-3" />
+          {valorAba != null ? (
+            <Preco valor={valorAba} tamanho="md" className="mt-3" />
           ) : null}
           <p className="mt-3 text-sm leading-relaxed text-text-secondary">{planoAba.descricao}</p>
 
           <dl className="mt-5 divide-y divide-border-subtle border-y border-border-subtle">
-            {ITENS_COMPARACAO.map((rotulo) => {
+            {itens.map((rotulo) => {
               const item = planoAba.coberturas.find((c) => c.label === rotulo) ?? (planoAba.id === "essencial" ? {label:rotulo,valor:"A confirmar"} : undefined);
               return (
-                <div key={rotulo} className="flex items-center justify-between gap-4 py-3">
+                <div key={rotulo} className="flex items-center justify-between gap-2 py-3">
                   <dt className="text-sm text-text-secondary">{rotulo}</dt>
-                  <dd className="shrink-0 text-right">
+                  <dd className="max-w-[46%] shrink-0 text-right">
                     <ValorCobertura item={item} />
                   </dd>
                 </div>
               );
             })}
           </dl>
-
-          <button
-            type="button"
-            onClick={() => escolher(planoAba.id)}
-            className={`mt-6 ${planoAba.id === planoSelecionado.id ? "btn-primary" : "btn-secondary"}`}
-          >
-            {planoAba.id === planoSelecionado.id
-              ? "Continuar com este plano"
-              : `Escolher ${planoAba.nome}`}
-            <ArrowRight size={18} strokeWidth={2} aria-hidden />
-          </button>
         </article>
+        <div className="compare-choice">
+          <span aria-live="polite">
+            <small>Estimativa mensal</small>
+            <b>{valorAba == null ? "Sob consulta" : formatBRL(valorAba)}</b>
+          </span>
+          <button type="button" className="btn-primary" disabled={valorAba == null}
+            onClick={() => escolher(planoAba.id)}>
+            Escolher {planoAba.nome} <ArrowRight size={18} aria-hidden />
+          </button>
+        </div>
       </div>
 
       {/* Desktop: tabela (DESIGN.md §19 e §29) */}
       <div className="hidden lg:block">
-        <div className="overflow-hidden rounded-card-xl border border-border-subtle">
+        <div className="compare-grid overflow-hidden rounded-card-xl border border-border-subtle">
           <table className="w-full border-collapse text-left">
             <caption className="sr-only">Comparação de coberturas entre os planos</caption>
             <thead>
@@ -176,7 +179,7 @@ export function StepComparar() {
               </tr>
             </thead>
             <tbody>
-              {ITENS_COMPARACAO.map((rotulo, indice) => (
+              {itens.map((rotulo, indice) => (
                 <tr key={rotulo} className={indice % 2 === 1 ? "bg-bg-secondary/50" : ""}>
                   <th scope="row" className="p-4 text-sm font-medium text-text-secondary">
                     {rotulo}
@@ -197,6 +200,7 @@ export function StepComparar() {
                   <td key={plano.id} className="p-4 align-top">
                     <button
                       type="button"
+                      disabled={precosPorPlano[plano.id] == null}
                       onClick={() => escolher(plano.id)}
                       className={`h-12 w-full rounded-btn px-3 text-sm font-semibold transition-colors ${
                         plano.id === planoSelecionado.id
@@ -214,6 +218,8 @@ export function StepComparar() {
         </div>
       </div>
 
+      <p className="text-sm text-text-secondary">{AVISO_SIMULACAO_ESTIMADA}</p>
+      <Mutualismo/>
       <button type="button" onClick={() => irPara("plano")} className="btn-ghost w-full">
         Voltar para a recomendação
       </button>

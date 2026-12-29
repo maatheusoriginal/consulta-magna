@@ -40,9 +40,11 @@ export function safeMetaUrl(): URL | null {
   if (pathname === "/cotacao" && url.searchParams.get("modo") === "manual") {
     clean.searchParams.set("modo", "manual");
   }
+  const categoria = url.searchParams.get("veiculo") || (pathname === "/" ? url.searchParams.get("tipo") : null);
+  if (categoria === "moto" || categoria === "carro") clean.searchParams.set("veiculo", categoria);
   const clickId = url.searchParams.get("fbclid");
   if (clickId && /^[A-Za-z0-9_-]{8,500}$/.test(clickId)) clean.searchParams.set("fbclid", clickId);
-  if (["#como-funciona", "#duvidas", "#planos", "#simular"].includes(url.hash)) clean.hash = url.hash;
+  if (["#como-funciona", "#duvidas", "#planos", "#simular", "#magna", "#vistoria"].includes(url.hash)) clean.hash = url.hash;
   if (clean.href !== url.href) window.history.replaceState(window.history.state, "", clean.href);
   return clean;
 }

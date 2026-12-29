@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Suspense } from "react";
-import { MetaPixel } from "@/components/MetaPixel";
 
-
+import "@fontsource-variable/manrope";
 import "./globals.css";
+import "./magna.css";
 
 export const metadata: Metadata = {
+  icons: { icon: "/magna.webp" },
   title: "Vem Pra Magna | Simule sua proteção veicular",
   description:
     "Consulte seu veículo na tabela FIPE, conte o que é importante para você e receba uma recomendação de plano de proteção veicular em poucos minutos.",
@@ -21,13 +21,13 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#FFFFFF",
+  themeColor: "#0c0d10",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" >
-      <body className="min-h-dvh bg-bg-primary font-sans">{children}<Suspense fallback={null}><MetaPixel /></Suspense></body>
+      <body className="min-h-dvh bg-bg-primary font-sans">{children}</body>
     </html>
   );
 }
